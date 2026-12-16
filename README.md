@@ -90,7 +90,46 @@ Per entrambi gli endpoint gli errori 400 usano il JSON standard di Spring Boot d
 - [GET /api/cities?name=Roma](http://localhost:8080/api/cities?name=Roma) restituisce fino a sei risultati. Il nome accetta da 2 a 80 caratteri. Nessun risultato produce una lista vuota.
 - [GET /api/forecast?latitude=41.89193&longitude=12.51133](http://localhost:8080/api/forecast?latitude=41.89193&longitude=12.51133) restituisce `current`, `hourly` e `daily`. Le temperature sono in °C, il vento in km/h e la pressione in hPa.
 
-Parametri non validi producono HTTP 400. Il backend risponde con 502 in caso di errore del provider e 503 in caso di problemi di rete.
+## Gestione centralizzata delle eccezioni
+
+Se i parametri della richiesta non sono validi, Spring restituisce **400 Bad Request** prima di chiamare Open-Meteo. Se invece fallisce la chiamata esterna, [WeatherService](backend/src/main/java/it/aria/meteo/service/WeatherService.java) lascia propagare l’eccezione. Spring la gestisce tramite [ProviderErrors](backend/src/main/java/it/aria/meteo/controller/ProviderErrors.java).
+
+L’annotazione `@RestControllerAdvice` rende i gestori disponibili a entrambi gli endpoint. Ogni metodo annotato con `@ExceptionHandler` indica quale eccezione sa gestire. In questo modo la ricerca e le previsioni applicano le stesse regole senza duplicare blocchi `try-catch`.
+
+| Caso | Eccezione | Metodo di `ProviderErrors` | Risposta |
+| --- | --- | --- | --- |
+| Timeout o connessione rifiutata | `ResourceAccessException` | `unreachable()` | 503 Service Unavailable |
+| Errore HTTP del provider, risposta illeggibile o corpo delle previsioni assente | Altre `RestClientException` | `invalidResponse()` | 502 Bad Gateway |
+
+**Perché un timeout produce 503 anche se `ResourceAccessException` estende `RestClientException`?** Spring sceglie il gestore più specifico tra quelli di `ProviderErrors`. Per un timeout di connessione, quindi, chiama `unreachable()`.
+
+### Esempi di risposta
+
+Entrambi i metodi usano `ProblemDetail.forStatusAndDetail(...)` per impostare il codice HTTP e il messaggio. Spring serializza l’errore come `application/problem+json`. Il campo `detail` spiega il problema e `instance` identifica il percorso richiesto.
+
+**503 — Timeout durante la richiesta delle previsioni**
+
+```json
+{
+  "title": "Service Unavailable",
+  "status": 503,
+  "detail": "Open-Meteo irraggiungibile",
+  "instance": "/api/forecast"
+}
+```
+
+**502 — Risposta non valida durante la ricerca di una città**
+
+```json
+{
+  "title": "Bad Gateway",
+  "status": 502,
+  "detail": "Risposta di Open-Meteo non valida",
+  "instance": "/api/cities"
+}
+```
+
+Per riprodurre i due casi senza contattare Open-Meteo, esegui `mvn -Dtest=WeatherControllerTest test` da `backend/`. Mockito simula le eccezioni del servizio e MockMvc verifica il codice HTTP e il campo `status` del JSON.
 
 ## Test e verifiche
 
