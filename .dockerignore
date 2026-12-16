@@ -1,0 +1,18 @@
+# Escludiamo dipendenze e artefatti locali: vengono ricreati nella build.
+frontend/node_modules
+frontend/dist
+backend/target
+
+# Metadati Git e configurazioni degli editor.
+.git
+.github
+.idea
+.vscode
+**/.idea
+**/.vscode
+
+# Non includiamo configurazioni locali potenzialmente sensibili.
+.env
+.env.*
+**/.env
+**/.env.*

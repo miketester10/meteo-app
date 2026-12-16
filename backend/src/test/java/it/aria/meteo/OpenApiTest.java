@@ -2,6 +2,7 @@ package it.aria.meteo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,16 +33,20 @@ class OpenApiTest {
             );
 
             var parameters = operation.path("parameters");
-            assertThat(parameters.size()).isEqualTo(endpoint.equals("/api/cities") ? 1 : 2);
+            // @ParameterObject espande i DTO di ingresso in singoli parametri della query.
+            var expectedNames = endpoint.equals("/api/cities")
+                ? List.of("name") : List.of("latitude", "longitude");
+            var parameterNames = new ArrayList<String>();
             for (var parameter : parameters) {
+                parameterNames.add(parameter.path("name").asString());
                 assertThat(parameter.path("in").asString()).isEqualTo("query");
                 assertThat(parameter.path("required").asBoolean()).isTrue();
             }
+            assertThat(parameterNames).containsExactlyInAnyOrderElementsOf(expectedNames);
         }
 
+        // Gli schemi riutilizzabili descrivono le risposte; i DTO di ingresso sono già verificati sopra.
         assertThat(document.at("/components/schemas").propertyNames()).contains(
-            "CitySearchRequest",
-            "ForecastRequest",
             "City",
             "Forecast",
             "Current",
