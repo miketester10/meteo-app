@@ -11,18 +11,18 @@ import org.springframework.web.client.RestClientException;
 public class ProviderErrors {
 
     @ExceptionHandler(ResourceAccessException.class)
-    ProblemDetail unreachable() {
+    ProblemDetail unreachable(ResourceAccessException ex) {
+        System.out.println("[ERRORE]: " + ex.getMessage());
         return ProblemDetail.forStatusAndDetail(
-            HttpStatus.SERVICE_UNAVAILABLE,
-            "Open-Meteo irraggiungibile"
-        );
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Open-Meteo irraggiungibile");
     }
 
     @ExceptionHandler(RestClientException.class)
-    ProblemDetail invalidResponse() {
+    ProblemDetail invalidResponse(RestClientException ex) {
+        System.out.println("[ERRORE]: " + ex.getMessage());
         return ProblemDetail.forStatusAndDetail(
-            HttpStatus.BAD_GATEWAY,
-            "Risposta di Open-Meteo non valida"
-        );
+                HttpStatus.BAD_GATEWAY,
+                "Risposta di Open-Meteo non valida");
     }
 }
