@@ -22,6 +22,65 @@ java -jar target/meteo-1.0.0.jar
 
 Apri [Aria](http://localhost:8080) o [Swagger UI](http://localhost:8080/swagger-ui/index.html). Maven include nel JAR il contenuto di `frontend/dist`, quindi l’ordine delle due build è importante. Se hai già il JAR basta Java 21.
 
+## Deploy con Docker su Oracle Cloud
+
+Per il deploy servono Git, Docker Engine, Docker Compose v2 e una connessione Internet. Non occorre installare Java, Maven, Node.js o npm sul server: la build multi-stage li usa soltanto negli ambienti di compilazione.
+
+Il [Dockerfile](Dockerfile) esegue tre passaggi:
+
+1. Node.js 24 installa le dipendenze con `npm ci`, esegue Vitest e compila React.
+2. Maven con JDK 21 copia `frontend/dist` nel percorso previsto dal POM ed esegue `mvn clean package` (compilazione Java, test e creazione del JAR).
+3. Java 21 JRE esegue il JAR in un solo container, senza gli strumenti di build e con un utente non root.
+
+Il [docker-compose.yml](docker-compose.yml) usa la rete Docker esterna esistente `nginx-proxy-manager`. La porta 8080 viene dichiarata con `expose`, non con `ports`: non viene pubblicata sull'host. I container della stessa rete possono comunque raggiungerla. Non occorre aprire la porta 8080 nel firewall o nelle regole di ingresso Oracle Cloud.
+
+### Avvio
+
+Verifica che Nginx Proxy Manager sia collegato alla rete:
+
+```sh
+docker network inspect nginx-proxy-manager
+```
+
+Se la rete non esiste, creala con `docker network create nginx-proxy-manager` e collega anche Nginx Proxy Manager tramite la configurazione del suo Compose. Poi, sul server:
+
+```sh
+git clone https://github.com/miketester10/meteo-app.git
+cd meteo-app
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+docker compose logs -f
+```
+
+### Dominio e HTTPS
+
+Crea un record DNS per il tuo dominio (per esempio `meteo.example.com`) che punti all'IP pubblico del server e configura un Proxy Host in Nginx Proxy Manager:
+
+| Campo | Valore |
+| --- | --- |
+| Domain Names | Il tuo dominio |
+| Scheme | `http` |
+| Forward Hostname / IP | `meteo-app` |
+| Forward Port | `8080` |
+| SSL Certificate | Let's Encrypt (o altro certificato attendibile) |
+| Force SSL | Attivo dopo aver ottenuto il certificato |
+
+Il browser comunica con Nginx Proxy Manager via HTTPS; il proxy inoltra le richieste a `http://meteo-app:8080` sulla rete Docker. HTTPS consente anche la geolocalizzazione del browser. Swagger e le API sono raggiungibili tramite lo stesso dominio; eventuali restrizioni di accesso vanno configurate sul proxy.
+
+### Aggiornamento e verifica
+
+```sh
+git pull
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail=100
+```
+
+Apri il dominio per verificare la pagina iniziale, `/swagger-ui/index.html` per Swagger e `/api/cities?name=Roma` per controllare una chiamata al provider meteo. Controlla con `docker compose ps` che non sia presente una mappatura pubblicata per 8080. Per arrestare l'app usa `docker compose down`: la rete esterna resta disponibile per gli altri container.
+
+La verifica automatica [Docker build e test](.github/workflows/docker.yml) costruisce l'immagine, avvia il container su una rete di prova e controlla frontend, contratto OpenAPI, assenza di porte pubblicate e utente non root. Non usa l'API esterna per evitare che la disponibilità di Open-Meteo condizioni il test di avvio.
+
 ## Funzionalità
 
 - **Meteo attuale** con temperatura reale e percepita, umidità, vento, pressione e indice UV massimo.
