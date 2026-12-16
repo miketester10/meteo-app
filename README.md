@@ -186,6 +186,7 @@ Per riprodurre i due casi senza contattare Open-Meteo, esegui `mvn -Dtest=Weathe
 
 ## Risoluzione dei problemi
 
+- **Swagger genera URL HTTP dietro un reverse proxy HTTPS** — `server.forward-headers-strategy=framework` in `application.properties` consente di usare il protocollo originale indicato da `X-Forwarded-Proto`. Il proxy deve sovrascrivere gli header inoltrati ricevuti dal client.
 - **Porta 8080 occupata** — Avvia il JAR con `java -jar target/meteo-1.0.0.jar --server.port=8090` e apri [localhost:8090](http://localhost:8090).
 - **API raggiungibili ma pagina iniziale assente** — Controlla che esista `frontend/dist/index.html`, poi ricrea il JAR con `mvn clean package` da `backend/`.
 - **Prova sul telefono** — Su una rete Wi-Fi fidata avvia il JAR con `--server.address=0.0.0.0` e apri `http://<IP-del-PC>:8080`. Anche Swagger sarà raggiungibile sulla rete locale.
