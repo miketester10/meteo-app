@@ -32,17 +32,17 @@ Il [Dockerfile](Dockerfile) esegue tre passaggi:
 2. Maven con JDK 21 copia `frontend/dist` nel percorso previsto dal POM ed esegue `mvn clean package` (compilazione Java, test e creazione del JAR).
 3. Java 21 JRE esegue il JAR in un solo container, senza gli strumenti di build e con un utente non root.
 
-Il [docker-compose.yml](docker-compose.yml) usa la rete Docker esterna esistente `nginx-proxy-manager`. La porta 8080 viene dichiarata con `expose`, non con `ports`: non viene pubblicata sull'host. I container della stessa rete possono comunque raggiungerla. Non occorre aprire la porta 8080 nel firewall o nelle regole di ingresso Oracle Cloud.
+Il [docker-compose.yml](docker-compose.yml) usa la rete Docker esterna esistente `proxy-manager`. La porta 8080 viene dichiarata con `expose`, non con `ports`: non viene pubblicata sull'host. I container della stessa rete possono comunque raggiungerla. Non occorre aprire la porta 8080 nel firewall o nelle regole di ingresso Oracle Cloud.
 
 ### Avvio
 
 Verifica che Nginx Proxy Manager sia collegato alla rete:
 
 ```sh
-docker network inspect nginx-proxy-manager
+docker network inspect proxy-manager
 ```
 
-Se la rete non esiste, creala con `docker network create nginx-proxy-manager` e collega anche Nginx Proxy Manager tramite la configurazione del suo Compose. Poi, sul server:
+Se la rete non esiste, creala con `docker network create proxy-manager` e collega anche Nginx Proxy Manager tramite la configurazione del suo Compose. Poi, sul server:
 
 ```sh
 git clone https://github.com/miketester10/meteo-app.git
