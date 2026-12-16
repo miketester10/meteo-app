@@ -1,0 +1,18 @@
+package it.aria.meteo.dto;
+
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+@Schema(description = "Parametri della query GET /api/cities", requiredProperties = { "name" })
+public record CitySearchRequest(
+    @Parameter(
+        description = "Nome della località, da 2 a 80 caratteri, non solo spazi.",
+        example = "Roma",
+        required = true
+    )
+    @NotBlank
+    @Size(min = 2, max = 80)
+    String name
+) {}

@@ -1,0 +1,54 @@
+package it.aria.meteo;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.web.client.RestClient;
+import tools.jackson.databind.JsonNode;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class OpenApiTest {
+
+    @Test
+    void exposesParametersResponsesAndSchemas(@LocalServerPort int port) {
+        // Verifichiamo il documento che Swagger UI legge davvero senza chiamare Open-Meteo.
+        var document = RestClient.create("http://localhost:" + port)
+            .get()
+            .uri("/v3/api-docs")
+            .retrieve()
+            .body(JsonNode.class);
+
+        var paths = document.path("paths");
+        for (String endpoint : List.of("/api/cities", "/api/forecast")) {
+            var operation = paths.path(endpoint).path("get");
+            assertThat(operation.path("responses").propertyNames()).containsExactlyInAnyOrder(
+                "200",
+                "400",
+                "502",
+                "503"
+            );
+
+            var parameters = operation.path("parameters");
+            assertThat(parameters.size()).isEqualTo(endpoint.equals("/api/cities") ? 1 : 2);
+            for (var parameter : parameters) {
+                assertThat(parameter.path("in").asString()).isEqualTo("query");
+                assertThat(parameter.path("required").asBoolean()).isTrue();
+            }
+        }
+
+        assertThat(document.at("/components/schemas").propertyNames()).contains(
+            "CitySearchRequest",
+            "ForecastRequest",
+            "City",
+            "Forecast",
+            "Current",
+            "Daily",
+            "Hourly",
+            "BadRequestResponse",
+            "ProblemDetail"
+        );
+    }
+}

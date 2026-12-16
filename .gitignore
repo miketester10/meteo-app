@@ -1,0 +1,14 @@
+node_modules/
+dist/
+target/
+.idea/
+.env*
+*.log
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.pem
+*.key
+*.p12
+*.jks
