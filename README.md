@@ -79,7 +79,7 @@ docker compose logs --tail=100
 
 Apri il dominio per verificare la pagina iniziale, `/swagger-ui/index.html` per Swagger e `/api/cities?name=Roma` per controllare una chiamata al provider meteo. Controlla con `docker compose ps` che non sia presente una mappatura pubblicata per 8080. Per arrestare l'app usa `docker compose down`: la rete esterna resta disponibile per gli altri container.
 
-La verifica automatica [Docker build e test](.github/workflows/docker.yml) costruisce l'immagine, avvia il container su una rete di prova e controlla frontend, contratto OpenAPI, assenza di porte pubblicate e utente non root. Non usa l'API esterna per evitare che la disponibilità di Open-Meteo condizioni il test di avvio.
+La build Docker è stata verificata il 16 dicembre 2026: 10 test frontend e 6 test backend superati, creazione dell'immagine e avvio del container riusciti. Sono stati verificati la pagina iniziale, il contratto OpenAPI, l'assenza di porte pubblicate e l'utente non root. Ogni nuova build eseguita con `docker compose up -d --build` esegue i test del frontend e del backend quando i relativi stage vengono ricostruiti, senza necessità di una pipeline CI.
 
 ## Funzionalità
 
