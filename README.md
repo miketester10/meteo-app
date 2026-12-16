@@ -92,7 +92,7 @@ Per entrambi gli endpoint gli errori 400 usano il JSON standard di Spring Boot d
 
 ## Gestione centralizzata delle eccezioni
 
-Se i parametri della richiesta non sono validi, Spring restituisce **400 Bad Request** prima di chiamare Open-Meteo. Se invece fallisce la chiamata esterna, [WeatherService](backend/src/main/java/it/aria/meteo/service/WeatherService.java) lascia propagare l’eccezione. Spring la gestisce tramite [ProviderErrors](backend/src/main/java/it/aria/meteo/controller/ProviderErrors.java).
+Se i parametri della richiesta non sono validi, Spring restituisce **400 Bad Request** prima di chiamare Open-Meteo. Se invece fallisce la chiamata esterna, [WeatherService](backend/src/main/java/it/aria/meteo/service/WeatherService.java) lascia propagare l’eccezione. Spring la gestisce tramite [ProviderErrors](backend/src/main/java/it/aria/meteo/exception/ProviderErrors.java).
 
 L’annotazione `@RestControllerAdvice` rende i gestori disponibili a entrambi gli endpoint. Ogni metodo annotato con `@ExceptionHandler` indica quale eccezione sa gestire. In questo modo la ricerca e le previsioni applicano le stesse regole senza duplicare blocchi `try-catch`.
 

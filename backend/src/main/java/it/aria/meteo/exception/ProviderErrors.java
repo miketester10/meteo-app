@@ -1,4 +1,4 @@
-package it.aria.meteo.controller;
+package it.aria.meteo.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;

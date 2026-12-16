@@ -4,9 +4,9 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import it.aria.meteo.controller.ProviderErrors;
 import it.aria.meteo.controller.WeatherController;
 import it.aria.meteo.dto.City;
+import it.aria.meteo.exception.ProviderErrors;
 import it.aria.meteo.service.WeatherService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
