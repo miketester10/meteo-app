@@ -53,21 +53,6 @@ docker compose ps
 docker compose logs -f
 ```
 
-### Dominio e HTTPS
-
-Crea un record DNS per il tuo dominio (per esempio `meteo.example.com`) che punti all'IP pubblico del server e configura un Proxy Host in Nginx Proxy Manager:
-
-| Campo | Valore |
-| --- | --- |
-| Domain Names | Il tuo dominio |
-| Scheme | `http` |
-| Forward Hostname / IP | `meteo-app` |
-| Forward Port | `8080` |
-| SSL Certificate | Let's Encrypt (o altro certificato attendibile) |
-| Force SSL | Attivo dopo aver ottenuto il certificato |
-
-Il browser comunica con Nginx Proxy Manager via HTTPS; il proxy inoltra le richieste a `http://meteo-app:8080` sulla rete Docker. HTTPS consente anche la geolocalizzazione del browser. Swagger e le API sono raggiungibili tramite lo stesso dominio; eventuali restrizioni di accesso vanno configurate sul proxy.
-
 ### Aggiornamento e verifica
 
 ```sh
