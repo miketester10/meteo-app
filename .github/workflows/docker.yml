@@ -1,0 +1,41 @@
+name: Docker build e test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verifica Compose e costruisci l'immagine
+        run: |
+          docker network create nginx-proxy-manager
+          docker compose config --quiet
+          docker compose up -d --build
+
+      - name: Verifica frontend, API e isolamento della porta
+        run: |
+          # Il runner Linux raggiunge l'IP interno senza pubblicare porte.
+          ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' meteo-app)
+          curl --retry 20 --retry-delay 2 --retry-connrefused -fsS "http://$ip:8080/" -o /tmp/aria-index.html
+          grep -q '<script' /tmp/aria-index.html
+          curl -fsS "http://$ip:8080/v3/api-docs" -o /tmp/aria-openapi.json
+          python3 -c 'import json; paths = json.load(open("/tmp/aria-openapi.json"))["paths"]; assert "/api/cities" in paths and "/api/forecast" in paths'
+          test "$(docker inspect -f '{{json .HostConfig.PortBindings}}' meteo-app)" = '{}' || test "$(docker inspect -f '{{json .HostConfig.PortBindings}}' meteo-app)" = 'null'
+          test "$(docker inspect -f '{{.Config.User}}' meteo-app)" = '10001:10001'
+
+      - name: Mostra i log in caso di errore
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Arresta il container
+        if: always()
+        run: docker compose down
