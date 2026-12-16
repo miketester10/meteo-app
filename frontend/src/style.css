@@ -283,7 +283,9 @@ h2 svg {
 /* Previsioni orarie */
 .hours {
   --hour-gap: 8px;
-  margin-top: 20px;
+  /* Su Safari il bordo arrotondato può essere tagliato se coincide con il limite dello scorrimento. */
+  padding-block: 2px;
+  margin-block: 18px -2px;
   gap: var(--hour-gap);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
