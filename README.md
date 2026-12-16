@@ -135,7 +135,7 @@ Apri [localhost:5173](http://localhost:5173). Vite inoltra le richieste a `/api`
 
 Con il backend avviato apri [Swagger UI](http://localhost:8080/swagger-ui/index.html). Puoi scaricare la specifica in [JSON](http://localhost:8080/v3/api-docs) o [YAML](http://localhost:8080/v3/api-docs.yaml).
 
-Espandi una richiesta, seleziona **Try it out**, compila i campi e premi **Execute**. Entrambe le GET ricevono parametri nella query, senza corpo JSON. In **Schemas** trovi i record Java con i tipi dei campi.
+Espandi una richiesta, seleziona **Try it out**, compila i campi e premi **Execute**. Entrambe le GET ricevono parametri nella query, senza corpo JSON. I DTO di ingresso annotati con `@ParameterObject` sono visualizzati come singoli parametri della query; in **Schemas** trovi i modelli delle risposte con i tipi dei campi.
 
 | Endpoint | DTO di ingresso | Risposta 200 |
 | --- | --- | --- |
