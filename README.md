@@ -1,0 +1,114 @@
+# Aria · Previsioni meteo
+
+Aria è un’app meteo in italiano per desktop e dispositivi mobili. Cerca una città o usa la posizione del dispositivo per consultare le condizioni attuali, le prossime 24 ore e le previsioni a sette giorni.
+
+![Aria in modalità scura con le previsioni di Roma, le temperature orarie e gli orari di alba e tramonto](docs/aria.png)
+
+## Avvio rapido
+
+Per avviare l’intera applicazione dal codice sorgente servono Git, JDK 21, Maven, Node.js e npm. La build è stata verificata con Maven 3.9.9, Node.js 24 e npm 11. Serve una connessione Internet per scaricare le dipendenze e consultare il meteo. Non occorrono database o chiavi API.
+
+Esegui questi comandi in una cartella di lavoro vuota, su Linux o Windows.
+
+```sh
+git clone https://github.com/miketester10/meteo-app.git
+cd meteo-app/frontend
+npm ci
+npm run build
+cd ../backend
+mvn clean package
+java -jar target/meteo-1.0.0.jar
+```
+
+Apri [Aria](http://localhost:8080) o [Swagger UI](http://localhost:8080/swagger-ui/index.html). Maven include nel JAR il contenuto di `frontend/dist`, quindi l’ordine delle due build è importante. Se hai già il JAR basta Java 21.
+
+## Funzionalità
+
+- **Meteo attuale** con temperatura reale e percepita, umidità, vento, pressione e indice UV massimo.
+- **Previsioni orarie** con probabilità di precipitazioni. Scorri con il dito o usa le frecce.
+- **Riepilogo settimanale** con temperature minime e massime, alba, tramonto e durata del giorno.
+- **Preferiti e personalizzazione** con città salvate nel browser, selettore °C/°F e temi chiaro e scuro.
+
+### Città iniziale e privacy
+
+Aria ripristina l’ultima città scelta nella ricerca o dai preferiti. Se manca, chiede al browser la posizione. Se il permesso viene negato, la posizione è indisponibile o trascorrono 15 secondi, mostra Roma. Puoi anche scegliere subito «Continua con Roma».
+
+La posizione appare come «La mia posizione». Le coordinate arrotondate a due decimali passano dal backend a Open-Meteo per ottenere il meteo. Aria non le salva nel localStorage. Solo la selezione esplicita di una città aggiorna la voce `aria-last-city`.
+
+Il tema iniziale è Midnight Atmosphere. Il pulsante sole/luna cambia tema. Il browser ricorda tema e città separatamente per ogni indirizzo e porta.
+
+Per provare il GPS usa `localhost` sul PC oppure HTTPS con un certificato attendibile sul telefono. Tramite HTTP sull’IP della rete locale funzionano ricerca, preferiti e previsioni, ma senza GPS.
+
+## Architettura
+
+| Percorso | Responsabilità |
+| --- | --- |
+| [frontend/src](frontend/src) | React, TypeScript, Mantine e Lucide React. Zod verifica le risposte HTTP. |
+| [backend/src/main/java/it/aria/meteo](backend/src/main/java/it/aria/meteo) | Spring Boot 4, validazione dei DTO, chiamate a Open-Meteo e gestione degli errori. |
+| [backend/src/test](backend/src/test) | Test dei controller e verifica del contratto OpenAPI. |
+
+Il browser interroga soltanto le API relative a `/api`. Spring Boot inoltra le richieste al provider e restituisce i campi usati dalla dashboard. Le previsioni vengono aggiornate ogni 15 minuti e gli orari seguono il fuso della città.
+
+## Sviluppo locale
+
+Per lavorare con il ricaricamento automatico del frontend apri due terminali nella radice del progetto. Arresta prima l’eventuale JAR in esecuzione sulla porta 8080.
+
+### Backend
+
+```sh
+cd backend
+mvn spring-boot:run
+```
+
+Spring Boot espone le API sulla porta 8080. Puoi verificare la connessione aprendo la [ricerca di Roma](http://localhost:8080/api/cities?name=Roma).
+
+### Frontend
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Apri [localhost:5173](http://localhost:5173). Vite inoltra le richieste a `/api` al backend locale.
+
+## Swagger UI e contratto OpenAPI
+
+Con il backend avviato apri [Swagger UI](http://localhost:8080/swagger-ui/index.html). Puoi scaricare la specifica in [JSON](http://localhost:8080/v3/api-docs) o [YAML](http://localhost:8080/v3/api-docs.yaml).
+
+Espandi una richiesta, seleziona **Try it out**, compila i campi e premi **Execute**. Entrambe le GET ricevono parametri nella query, senza corpo JSON. In **Schemas** trovi i record Java con i tipi dei campi.
+
+| Endpoint | DTO di ingresso | Risposta 200 |
+| --- | --- | --- |
+| GET `/api/cities` | `CitySearchRequest` con `name` obbligatorio | Lista di `City` |
+| GET `/api/forecast` | `ForecastRequest` con `latitude` e `longitude` obbligatorie | `Forecast` con `Current`, `Hourly` e `Daily` |
+
+Per entrambi gli endpoint gli errori 400 usano il JSON standard di Spring Boot descritto da `BadRequestResponse`. Gli errori 502 e 503 usano `ProblemDetail` con tipo `application/problem+json`. Il test `OpenApiTest` controlla la specifica generata senza contattare il servizio meteo.
+
+### Esempi e verifica
+
+- [GET /api/cities?name=Roma](http://localhost:8080/api/cities?name=Roma) restituisce fino a sei risultati. Il nome accetta da 2 a 80 caratteri. Nessun risultato produce una lista vuota.
+- [GET /api/forecast?latitude=41.89193&longitude=12.51133](http://localhost:8080/api/forecast?latitude=41.89193&longitude=12.51133) restituisce `current`, `hourly` e `daily`. Le temperature sono in °C, il vento in km/h e la pressione in hPa.
+
+Parametri non validi producono HTTP 400. Il backend risponde con 502 in caso di errore del provider e 503 in caso di problemi di rete.
+
+## Test e verifiche
+
+| Cartella | Comando | Verifica |
+| --- | --- | --- |
+| `frontend/` | `npm test` | Vitest controlla date, temperature, codici meteo e gestione della posizione. |
+| `frontend/` | `npm run build` | TypeScript controlla i tipi e Vite genera i file statici. |
+| `backend/` | `mvn test` | JUnit, MockMvc e Mockito verificano gli endpoint e lo schema OpenAPI. |
+| `backend/` | `mvn clean package` | Esegue i test e crea il JAR in `target/`. |
+
+## Risoluzione dei problemi
+
+- **Porta 8080 occupata** — Avvia il JAR con `java -jar target/meteo-1.0.0.jar --server.port=8090` e apri [localhost:8090](http://localhost:8090).
+- **API raggiungibili ma pagina iniziale assente** — Controlla che esista `frontend/dist/index.html`, poi ricrea il JAR con `mvn clean package` da `backend/`.
+- **Prova sul telefono** — Su una rete Wi-Fi fidata avvia il JAR con `--server.address=0.0.0.0` e apri `http://<IP-del-PC>:8080`. Anche Swagger sarà raggiungibile sulla rete locale.
+
+## Dati e risorse
+
+Le previsioni provengono da [Open-Meteo](https://open-meteo.com/), le località da [GeoNames](https://www.geonames.org/). Le icone usano [Lucide](https://lucide.dev/) e [Meteocons](https://github.com/basmilius/weather-icons). Prima di distribuire l’app verifica le [condizioni di utilizzo di Open-Meteo](https://open-meteo.com/en/terms).
+
+Per contribuire consulta [AGENTS.md](AGENTS.md).
