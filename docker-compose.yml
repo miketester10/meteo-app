@@ -1,0 +1,22 @@
+services:
+  meteo-app:
+    container_name: meteo-app
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    # Porta interna: non viene pubblicata sull'host.
+    expose:
+      - "8080"
+
+    restart: unless-stopped
+
+    # Nginx Proxy Manager raggiunge il servizio tramite il suo nome DNS.
+    networks:
+      - nginx-proxy-manager
+
+networks:
+  nginx-proxy-manager:
+    # La rete è già gestita sul server e non va ricreata da Compose.
+    external: true
