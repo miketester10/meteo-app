@@ -12,15 +12,19 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(ErrorPageTest.FailingController.class)
 class ErrorPageTest {
 
-    // La rotta che simula un guasto esiste soltanto nel contesto di test.
+    // Queste rotte esistono soltanto nel contesto di test.
     @RestController
     static class FailingController {
+        @GetMapping("/test-richiesta")
+        public void request(@RequestParam("id") int id) {}
+
         @GetMapping("/test-guasto")
         public void fail() {
             throw new IllegalStateException("Dettaglio riservato");
@@ -29,7 +33,8 @@ class ErrorPageTest {
 
     @ParameterizedTest
     @CsvSource({
-        "/pagina-inesistente,404,Pagina non trovata",
+        "/test-richiesta,400,Richiesta non valida",
+        "/pagina-inesistente,404,Richiesta non valida",
         "/test-guasto,500,Servizio temporaneamente non disponibile"
     })
     void servesErrorPage(String path, int status, String title, @LocalServerPort int port)
