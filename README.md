@@ -147,6 +147,8 @@ L’annotazione `@RestControllerAdvice` rende i gestori disponibili a entrambi g
 
 **Perché un timeout produce 503 anche se `ResourceAccessException` estende `RestClientException`?** Spring sceglie il gestore più specifico tra quelli di `ProviderErrors`. Per un timeout di connessione, quindi, chiama `unreachable()`.
 
+Una GET a un endpoint inesistente sotto `/api` restituisce **404** in `application/problem+json`, anche dal browser. Per verificarlo esegui `curl -i -H "Accept: text/html" http://localhost:8080/api/inesistente`. Il percorso richiesto compare in `instance`.
+
 ### Esempi di risposta
 
 Entrambi i metodi usano `ProblemDetail.forStatusAndDetail(...)` per impostare il codice HTTP e il messaggio. Spring serializza l’errore come `application/problem+json`. Il campo `detail` spiega il problema e `instance` identifica il percorso richiesto.
