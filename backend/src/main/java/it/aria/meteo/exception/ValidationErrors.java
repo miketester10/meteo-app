@@ -1,7 +1,8 @@
 package it.aria.meteo.exception;
 
 import it.aria.meteo.controller.WeatherController;
-import java.util.TreeMap;
+import java.util.HashMap;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -15,15 +16,18 @@ public class ValidationErrors {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemDetail> invalidParameters(MethodArgumentNotValidException ex) {
-        var errors = new TreeMap<String, String>();
+        Map<String, String> errors = new HashMap<>();
         for (var error : ex.getBindingResult().getFieldErrors()) {
             // Gli errori di conversione possono contenere il valore inviato e dettagli Java.
-            if (error.isBindingFailure()) {
-                errors.put(error.getField(), "Inserisci una coordinata numerica valida");
-            } else if ("NotBlank".equals(error.getCode())) {
-                errors.put(error.getField(), error.getDefaultMessage());
+            String message = error.isBindingFailure()
+                ? "Inserisci una coordinata numerica valida"
+                : error.getDefaultMessage();
+
+            // Se il nome è vuoto, NotBlank ha la precedenza su Size.
+            if ("NotBlank".equals(error.getCode())) {
+                errors.put(error.getField(), message);
             } else {
-                errors.putIfAbsent(error.getField(), error.getDefaultMessage());
+                errors.putIfAbsent(error.getField(), message);
             }
         }
 
