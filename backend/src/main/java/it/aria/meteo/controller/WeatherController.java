@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
     responseCode = "400",
     description = "Parametro obbligatorio mancante, di tipo errato o fuori dai limiti indicati.",
     content = @Content(
-        mediaType = "application/json",
+        mediaType = "application/problem+json",
         schema = @Schema(implementation = BadRequestResponse.class)
     )
 )
