@@ -275,38 +275,40 @@ function Sunlight({ data }: { data: Weather }) {
         <Sun />
         Alba e tramonto
       </h2>
-      <svg viewBox="0 0 300 125" aria-hidden="true">
-        <defs>
-          <linearGradient id="warm" x2="0" y2="1">
-            <stop stopColor="#ffe8ac" />
-            <stop offset="1" stopColor="#fffaf0" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M15 115 Q150 -95 285 115"
-          fill="url(#warm)"
-          stroke="#ffb332"
-          strokeWidth="2"
-          strokeDasharray="5 5"
-        />
-        <path d="M0 115H300" stroke="#fdc563" />
-        {fraction >= 0 && fraction <= 1 && (
-          <circle
-            cx={15 + 270 * fraction}
-            cy={115 - 420 * fraction * (1 - fraction)}
-            r="10"
-            fill="#ffb332"
+      <div className="solar-visual">
+        <svg viewBox="0 0 300 125" aria-hidden="true">
+          <defs>
+            <linearGradient id="warm" x2="0" y2="1">
+              <stop stopColor="#ffe8ac" />
+              <stop offset="1" stopColor="#fffaf0" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M15 115 Q150 -95 285 115"
+            fill="url(#warm)"
+            stroke="#ffb332"
+            strokeWidth="2"
+            strokeDasharray="5 5"
           />
-        )}
-      </svg>
-      <div className="times">
-        <div>
-          <Sunrise />
-          Alba<b>{rise?.slice(11) ?? "–"}</b>
-        </div>
-        <div>
-          <Sunset />
-          Tramonto<b>{set?.slice(11) ?? "–"}</b>
+          <path d="M0 115H300" stroke="#fdc563" />
+          {fraction >= 0 && fraction <= 1 && (
+            <circle
+              cx={15 + 270 * fraction}
+              cy={115 - 420 * fraction * (1 - fraction)}
+              r="10"
+              fill="#ffb332"
+            />
+          )}
+        </svg>
+        <div className="times">
+          <div>
+            <Sunrise />
+            Alba<b>{rise?.slice(11) ?? "–"}</b>
+          </div>
+          <div>
+            <Sunset />
+            Tramonto<b>{set?.slice(11) ?? "–"}</b>
+          </div>
         </div>
       </div>
       {duration > 0 && (

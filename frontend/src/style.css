@@ -339,7 +339,7 @@ h2 svg {
   display: grid;
   grid-template-columns: 1.75fr 1fr;
   gap: 22px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .row {
@@ -377,7 +377,7 @@ h2 svg {
 }
 
 /* Alba e tramonto */
-.solar > svg {
+.solar-visual > svg {
   margin: 20px auto 0;
   max-width: 330px;
   display: block;
@@ -408,6 +408,18 @@ h2 svg {
 .solar p {
   margin-top: 20px;
   padding-top: 16px;
+}
+
+/* Affianchiamo le card a pari altezza e centriamo il grafico con i suoi orari. */
+@media (min-width: 981px) {
+  .solar {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .solar-visual {
+    margin-block: auto;
+  }
 }
 
 /* Stati di caricamento ed errore */
@@ -707,7 +719,7 @@ a {
   .rain svg {
     color: var(--blue);
   }
-  .solar > svg {
+  .solar-visual > svg {
     filter: brightness(0.8);
   }
   .solar #warm stop:last-child {
