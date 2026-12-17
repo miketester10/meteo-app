@@ -73,16 +73,18 @@ class WeatherControllerTest {
     @Test
     void reportsNetworkFailure() throws Exception {
         when(service.forecast(0, 0)).thenThrow(new ResourceAccessException("timeout"));
-        mvc.perform(get("/api/forecast?latitude=0&longitude=0"))
+        mvc.perform(get("/api/forecast?latitude=0&longitude=0").accept("text/html"))
             .andExpect(status().isServiceUnavailable())
+            .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
             .andExpect(jsonPath("$.status").value(503));
     }
 
     @Test
     void reportsInvalidProviderResponse() throws Exception {
         when(service.search("prova")).thenThrow(new RestClientException("errore provider"));
-        mvc.perform(get("/api/cities?name=prova"))
+        mvc.perform(get("/api/cities?name=prova").accept("text/html"))
             .andExpect(status().isBadGateway())
+            .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
             .andExpect(jsonPath("$.status").value(502));
     }
 }
