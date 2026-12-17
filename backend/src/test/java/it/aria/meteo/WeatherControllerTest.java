@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import it.aria.meteo.controller.WeatherController;
 import it.aria.meteo.dto.City;
 import it.aria.meteo.exception.ProviderErrors;
+import it.aria.meteo.exception.ValidationErrors;
 import it.aria.meteo.service.WeatherService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,7 @@ class WeatherControllerTest {
     // MockMvc passa per Spring MVC, mentre il mock evita richieste vere al provider.
     private final WeatherService service = mock(WeatherService.class);
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new WeatherController(service))
-        .setControllerAdvice(new ProviderErrors())
+        .setControllerAdvice(new ProviderErrors(), new ValidationErrors())
         .build();
 
     @Test
@@ -45,6 +46,27 @@ class WeatherControllerTest {
             status().isBadRequest()
         );
         mvc.perform(get("/api/cities")).andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void explainsInvalidCoordinatesAndCityNames() throws Exception {
+        for (String url : List.of("/api/forecast", "/api/forecast?latitude=&longitude=")) {
+            mvc.perform(get(url).accept("text/html"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.instance").value("/api/forecast"))
+                .andExpect(jsonPath("$.errors.latitude").value("La latitudine è obbligatoria"))
+                .andExpect(jsonPath("$.errors.longitude").value("La longitudine è obbligatoria"));
+        }
+        mvc.perform(get("/api/forecast?latitude=-10&longitude=-200").accept("application/json"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.latitude").doesNotExist())
+            .andExpect(jsonPath("$.errors.longitude").value("La longitudine minima è -180"));
+        mvc.perform(get("/api/forecast?latitude=abc&longitude=0"))
+            .andExpect(jsonPath("$.errors.latitude").value("Inserisci una coordinata numerica valida"));
+        mvc.perform(get("/api/cities?name="))
+            .andExpect(jsonPath("$.errors.name").value("Il nome della città è obbligatorio"));
         verifyNoInteractions(service);
     }
 

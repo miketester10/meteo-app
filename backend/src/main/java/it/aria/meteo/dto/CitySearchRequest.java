@@ -12,7 +12,7 @@ public record CitySearchRequest(
         example = "Roma",
         required = true
     )
-    @NotBlank
-    @Size(min = 2, max = 80)
+    @NotBlank(message = "Il nome della città è obbligatorio")
+    @Size(min = 2, max = 80, message = "Il nome deve contenere da 2 a 80 caratteri")
     String name
 ) {}

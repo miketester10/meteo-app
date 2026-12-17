@@ -17,17 +17,17 @@ public record ForecastRequest(
         example = "41.89193",
         required = true
     )
-    @NotNull
-    @Min(-90)
-    @Max(90)
+    @NotNull(message = "La latitudine è obbligatoria")
+    @Min(value = -90, message = "La latitudine minima è -90")
+    @Max(value = 90, message = "La latitudine massima è 90")
     Double latitude,
     @Parameter(
         description = "Longitudine in gradi, da -180 a 180 inclusi.",
         example = "12.51133",
         required = true
     )
-    @NotNull
-    @Min(-180)
-    @Max(180)
+    @NotNull(message = "La longitudine è obbligatoria")
+    @Min(value = -180, message = "La longitudine minima è -180")
+    @Max(value = 180, message = "La longitudine massima è 180")
     Double longitude
 ) {}

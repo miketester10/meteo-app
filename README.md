@@ -127,7 +127,7 @@ Espandi una richiesta, seleziona **Try it out**, compila i campi e premi **Execu
 | GET `/api/cities` | `CitySearchRequest` con `name` obbligatorio | Lista di `City` |
 | GET `/api/forecast` | `ForecastRequest` con `latitude` e `longitude` obbligatorie | `Forecast` con `Current`, `Hourly` e `Daily` |
 
-Per entrambi gli endpoint gli errori 400 usano il JSON standard di Spring Boot descritto da `BadRequestResponse`. Gli errori 502 e 503 usano `ProblemDetail` con tipo `application/problem+json`. Il test `OpenApiTest` controlla la specifica generata senza contattare il servizio meteo.
+I parametri mancanti, non numerici o fuori limite restituiscono 400 in `application/problem+json`. Il campo `errors` associa ogni parametro non valido al suo messaggio. Per esempio, con `/api/forecast?latitude=-10&longitude=-200` il campo `errors.longitude` vale «La longitudine minima è -180». Lo schema Swagger è `BadRequestResponse`. Gli errori 502 e 503 usano `ProblemDetail` con tipo `application/problem+json`. Il test `OpenApiTest` controlla la specifica generata senza contattare il servizio meteo.
 
 ### Esempi e verifica
 
