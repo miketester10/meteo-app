@@ -13,11 +13,17 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 @RestControllerAdvice
 public class ProblemDetailCharset implements ResponseBodyAdvice<ProblemDetail> {
 
+    // 1. Spring chiama supports() dopo aver scelto il convertitore della risposta.
+    // Se il tipo restituito è ProblemDetail o una sua sottoclasse, Spring chiama
+    // beforeBodyWrite(). Altrimenti salta questo advice e prosegue con la risposta.
     @Override
     public boolean supports(MethodParameter returnType, Class<? extends HttpMessageConverter<?>> converterType) {
         return ProblemDetail.class.isAssignableFrom(returnType.getParameterType());
     }
 
+    // 2. Prima della serializzazione, Spring passa qui il corpo e il formato scelto.
+    // Per application/problem+json aggiungiamo UTF-8 al Content-Type della risposta.
+    // Restituiamo il corpo invariato, così il convertitore può scriverlo nella risposta HTTP.
     @Override
     public ProblemDetail beforeBodyWrite(ProblemDetail body, MethodParameter returnType, MediaType mediaType,
             Class<? extends HttpMessageConverter<?>> converterType, ServerHttpRequest request,
