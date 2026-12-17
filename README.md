@@ -186,6 +186,8 @@ Per riprodurre i due casi senza contattare Open-Meteo, esegui `mvn -Dtest=Weathe
 
 ## Risoluzione dei problemi
 
+Le richieste HTML per pagine mancanti o errori del server gestiti da Spring Boot usano `static/error/404.html` e `static/error/5xx.html`. Per provare entrambe le pagine senza causare guasti sul server, esegui `mvn -Dtest=ErrorPageTest test` da `backend/`.
+
 - **Swagger genera URL HTTP dietro un reverse proxy HTTPS** — `server.forward-headers-strategy=framework` in `application.properties` consente di usare il protocollo originale indicato da `X-Forwarded-Proto`. Il proxy deve sovrascrivere gli header inoltrati ricevuti dal client.
 - **Porta 8080 occupata** — Avvia il JAR con `java -jar target/meteo-1.0.0.jar --server.port=8090` e apri [localhost:8090](http://localhost:8090).
 - **API raggiungibili ma pagina iniziale assente** — Controlla che esista `frontend/dist/index.html`, poi ricrea il JAR con `mvn clean package` da `backend/`.
