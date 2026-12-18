@@ -66,6 +66,23 @@ class WeatherControllerTest {
     }
 
     @Test
+    void bothValidationHandlersReturnTheSameProblemFormat() throws Exception {
+        // Copriamo sia la validazione Jakarta sia la conversione manuale delle coordinate.
+        for (String url : List.of("/api/cities?name=x", "/api/forecast?latitude=abc&longitude=0")) {
+            mvc.perform(get(url))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.detail").value("Uno o più parametri non sono validi"))
+                .andExpect(jsonPath("$.instance").value(url.substring(0, url.indexOf('?'))))
+                .andExpect(jsonPath("$.errors").isMap())
+                .andExpect(jsonPath("$.type").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.properties").doesNotHaveJsonPath());
+        }
+    }
+
+    @Test
     void explainsInvalidCoordinates() throws Exception {
         for (String url : List.of("/api/forecast", "/api/forecast?latitude=&longitude=")) {
             mvc.perform(get(url).accept("text/html"))

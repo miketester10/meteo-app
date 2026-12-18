@@ -7,11 +7,11 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import it.aria.meteo.dto.BadRequestResponse;
 import it.aria.meteo.dto.City;
 import it.aria.meteo.dto.CitySearchRequest;
 import it.aria.meteo.dto.Forecast;
 import it.aria.meteo.dto.ForecastRequest;
+import it.aria.meteo.dto.ValidationProblemDetail;
 import it.aria.meteo.service.WeatherService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -49,7 +49,7 @@ public class WeatherController {
         description = "Parametri non validi. errors contiene una lista di messaggi per ogni campo segnalato.",
         content = @Content(
             mediaType = "application/problem+json",
-            schema = @Schema(implementation = BadRequestResponse.class),
+            schema = @Schema(implementation = ValidationProblemDetail.class),
             examples = @ExampleObject(
                 name = "Nome di un solo carattere",
                 value = """
@@ -129,7 +129,7 @@ public class WeatherController {
         description = "Parametri non validi. errors contiene una lista di messaggi per ogni campo segnalato.",
         content = @Content(
             mediaType = "application/problem+json",
-            schema = @Schema(implementation = BadRequestResponse.class),
+            schema = @Schema(implementation = ValidationProblemDetail.class),
             examples = @ExampleObject(
                 name = "Latitudine non numerica e longitudine sotto il minimo",
                 value = """

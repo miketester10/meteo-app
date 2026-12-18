@@ -147,7 +147,7 @@ In [CitySearchRequest](../backend/src/main/java/it/aria/meteo/dto/CitySearchRequ
 }
 ```
 
-`status` è il codice HTTP, `title` il titolo generale, `detail` la spiegazione specifica e `instance` il percorso della richiesta. Nei risultati locali `instance` non include la query. Il campo opzionale `type` è omesso in questi esempi e il valore implicito è `about:blank`.
+`status` è il codice HTTP, `title` il titolo generale, `detail` la spiegazione specifica e `instance` il percorso della richiesta. Nei risultati locali `instance` non include la query. Il campo opzionale `type` identifica la categoria del problema con un URI. Aria non chiama `setType()` e il JSON omette il campo. Secondo [RFC 9457, sezione 3.1.1](https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1.1), in questo caso il client assume `about:blank`. Il frontend accetta `type` come facoltativo e usa `errors` e `detail` per i messaggi. L’header HTTP `Content-Type` indica invece il formato del corpo.
 
 ### Nome vuoto
 
@@ -249,15 +249,15 @@ Questo corpo viene dalla gestione standard di Spring Boot. Se preferisci HTML, r
 
 Questi handler producono JSON anche con `Accept: text/html`. Un'eccezione interna non gestita che arriva a `/error` con richiesta HTML può invece mostrare `5xx.html`. Il prefisso `/api` da solo non garantisce il formato di ogni possibile errore.
 
-### Perché restituire direttamente `ProblemDetail`
+### Un solo modello per le risposte 400 e Swagger
+
+[ValidationProblemDetail](../backend/src/main/java/it/aria/meteo/dto/ValidationProblemDetail.java) estende `ProblemDetail`. Eredita i campi standard e dichiara `errors` come `Map<String, List<String>>`. Il costruttore imposta lo stato 400 e il messaggio comune. Entrambi i metodi di `ValidationErrors` restituiscono questa classe.
 
 ```java
-var problem = ProblemDetail.forStatusAndDetail(
-    HttpStatus.BAD_REQUEST, "Uno o più parametri non sono validi"
-);
-problem.setProperty("errors", errors);
-return problem;
+return new ValidationProblemDetail(errors);
 ```
+
+Il getter generato da Lombok permette a Jackson di serializzare `errors` al primo livello del JSON. Swagger usa la stessa classe nelle annotazioni `@ApiResponse` delle due operazioni. I gestori di 404, 502 e 503 continuano a restituire `ProblemDetail` perché non hanno errori per campo.
 
 `ProblemDetail` descrive il problema. Spring MVC ricava lo stato HTTP da `problem.getStatus()` e seleziona il formato della risposta. Con la configurazione di Aria gli handler producono `application/problem+json` anche nei test con `Accept: text/html`. `ResponseEntity<ProblemDetail>` rimane utile se occorre controllare altri header, per esempio `Retry-After` su un 503. Gli handler di Aria restituiscono direttamente il problema. [ProblemDetailCharset](../backend/src/main/java/it/aria/meteo/exception/ProblemDetailCharset.java) esplicita UTF-8 nel Content-Type delle risposte `application/problem+json`.
 

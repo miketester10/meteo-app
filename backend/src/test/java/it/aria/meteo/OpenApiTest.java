@@ -33,7 +33,7 @@ class OpenApiTest {
             );
 
             var errorSchema = operation.at("/responses/400/content/application~1problem+json/schema");
-            assertThat(errorSchema.path("$ref").asString()).isEqualTo("#/components/schemas/BadRequestResponse");
+            assertThat(errorSchema.path("$ref").asString()).isEqualTo("#/components/schemas/ValidationProblemDetail");
 
             var parameters = operation.path("parameters");
             // @ParameterObject espande i DTO di ingresso in singoli parametri della query.
@@ -48,7 +48,10 @@ class OpenApiTest {
             assertThat(parameterNames).containsExactlyInAnyOrderElementsOf(expectedNames);
         }
 
-        var messages = document.at("/components/schemas/BadRequestResponse/properties/errors/additionalProperties");
+        var validation = document.at("/components/schemas/ValidationProblemDetail");
+        assertThat(validation.path("properties").propertyNames())
+            .containsExactlyInAnyOrder("type", "status", "title", "detail", "instance", "errors");
+        var messages = validation.at("/properties/errors/additionalProperties");
         assertThat(messages.path("type").asString()).isEqualTo("array");
         assertThat(messages.at("/items/type").asString()).isEqualTo("string");
 
@@ -59,7 +62,7 @@ class OpenApiTest {
             "Current",
             "Daily",
             "Hourly",
-            "BadRequestResponse",
+            "ValidationProblemDetail",
             "ProblemDetail"
         );
     }
