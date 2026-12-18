@@ -85,6 +85,24 @@ class WeatherControllerTest {
     }
 
     @Test
+    void rejectsCoordinatesWithInnerSpacesAndNaN() throws Exception {
+        // Spring convertirebbe "1 2" in 12.0: deve invece essere un 400 con un messaggio solo.
+        mvc.perform(get("/api/forecast").param("latitude", "1 2").param("longitude", "0"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.latitude")
+                .value(contains("Inserisci una coordinata numerica valida")));
+        mvc.perform(get("/api/forecast?latitude=NaN&longitude=0"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.latitude")
+                .value(contains("Inserisci una coordinata numerica valida")));
+        mvc.perform(get("/api/forecast").param("latitude", "41.89").param("longitude", "4 1.89"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.longitude")
+                .value(contains("Inserisci una coordinata numerica valida")));
+        verifyNoInteractions(service);
+    }
+
+    @Test
     void reportsAllCityNameViolationsWithoutAssumingTheirOrder() throws Exception {
         String required = "Il nome della città è obbligatorio";
         String length = "Il nome deve contenere da 2 a 80 caratteri";
