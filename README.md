@@ -181,7 +181,7 @@ Per riprodurre i due casi senza contattare Open-Meteo, esegui `mvn -Dtest=Weathe
 
 | Cartella | Comando | Verifica |
 | --- | --- | --- |
-| `frontend/` | `npm test` | Vitest controlla date, temperature, codici meteo e gestione della posizione. |
+| `frontend/` | `npm test` | Vitest controlla date, temperature, codici meteo, icone diurne e notturne e gestione della posizione. |
 | `frontend/` | `npm run build` | TypeScript controlla i tipi e Vite genera i file statici. |
 | `backend/` | `mvn test` | JUnit, MockMvc e Mockito verificano gli endpoint e lo schema OpenAPI. |
 | `backend/` | `mvn clean package` | Esegue i test e crea il JAR in `target/`. |
@@ -197,6 +197,6 @@ Per le richieste HTML gestite da `/error`, Spring Boot usa `static/error/4xx.htm
 
 ## Dati e risorse
 
-Le previsioni provengono da [Open-Meteo](https://open-meteo.com/), le località da [GeoNames](https://www.geonames.org/). Le icone usano [Lucide](https://lucide.dev/) e [Meteocons](https://github.com/basmilius/weather-icons). Prima di distribuire l’app verifica le [condizioni di utilizzo di Open-Meteo](https://open-meteo.com/en/terms).
+Le previsioni provengono da [Open-Meteo](https://open-meteo.com/), le località da [GeoNames](https://www.geonames.org/). Le icone usano [Lucide](https://lucide.dev/) React con componenti statici per le condizioni meteo. Prima di distribuire l’app verifica le [condizioni di utilizzo di Open-Meteo](https://open-meteo.com/en/terms).
 
 Per contribuire consulta [AGENTS.md](AGENTS.md).
