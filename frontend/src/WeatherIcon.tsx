@@ -6,43 +6,45 @@ import partlyNight from "@iconify-icons/meteocons/partly-cloudy-night-fill";
 import cloudy from "@iconify-icons/meteocons/overcast-fill";
 import fogDay from "@iconify-icons/meteocons/fog-day-fill";
 import fogNight from "@iconify-icons/meteocons/fog-night-fill";
-import cloud from "@iconify-icons/meteocons/cloudy-fill";
+import drizzle from "@iconify-icons/meteocons/drizzle-fill";
+import nightDrizzle from "@iconify-icons/meteocons/partly-cloudy-night-drizzle-fill";
+import rain from "@iconify-icons/meteocons/rain-fill";
+import nightRain from "@iconify-icons/meteocons/partly-cloudy-night-rain-fill";
+import snow from "@iconify-icons/meteocons/snow-fill";
+import nightSnow from "@iconify-icons/meteocons/partly-cloudy-night-snow-fill";
 import storm from "@iconify-icons/meteocons/thunderstorms-fill";
+import nightStorm from "@iconify-icons/meteocons/thunderstorms-night-fill";
 import { condition } from "./weather";
 
-// Le precipitazioni restano visibili anche quando il browser sospende le animazioni.
-const drops = `<path d="M194 356l-23 45 M243 368l-35 68 M292 356l-23 45 M341 368l-35 68"
-  fill="none" stroke="#159fe8" stroke-width="23" stroke-linecap="round"/>`;
-const flakes = `<path d="M170 357v62 m-27-46 54 30 m-54 0 54-30
-  M256 383v62 m-27-46 54 30 m-54 0 54-30 M342 357v62 m-27-46 54 30 m-54 0 54-30"
-  fill="none" stroke="#38bdf8" stroke-width="16" stroke-linecap="round"/>`;
-
-function precipitation(symbol: string, night = false) {
-  const crescent = night
-    ? '<path fill="#ffe59a" d="M350 54a94 94 0 1 0 102 112A98 98 0 0 1 350 54Z"/>'
-    : "";
+// Meteocons nasconde le precipitazioni finché non parte l'animazione.
+// Prepariamo una sola volta le icone statiche, mantenendo le sfumature originali.
+function staticIcon(icon: typeof sun) {
   return {
-    ...cloud,
-    body: `${crescent}<g transform="translate(0 -32)">${cloud.body}</g>${symbol}`,
+    ...icon,
+    body: icon.body
+      .replace(/<animate(?:Transform)?\b[^>]*\/>/g, "")
+      .replaceAll(' opacity="0"', ""),
   };
 }
 
-const rain = precipitation(drops);
-const nightRain = precipitation(drops, true);
-const snow = precipitation(flakes);
-const nightSnow = precipitation(flakes, true);
-
-function iconFor(code: number, day: number) {
-  if (code === 0) return day ? sun : moon;
-  if (code < 3) return day ? partlyDay : partlyNight;
-  if (code === 3) return cloudy;
-  if (code < 50) return day ? fogDay : fogNight;
-  if (code >= 95) return storm;
-  if (code >= 85 || (code >= 71 && code <= 77)) {
-    return day ? snow : nightSnow;
-  }
-  return day ? rain : nightRain;
+function variants(day: typeof sun, night = day) {
+  return { day: staticIcon(day), night: staticIcon(night) };
 }
+
+const partly = variants(partlyDay, partlyNight);
+const showers = variants(rain, nightRain);
+const icons = {
+  Sereno: variants(sun, moon),
+  "Poco nuvoloso": partly,
+  "Parzialmente nuvoloso": partly,
+  Nuvoloso: variants(cloudy),
+  Nebbia: variants(fogDay, fogNight),
+  Pioviggine: variants(drizzle, nightDrizzle),
+  Pioggia: showers,
+  Rovesci: showers,
+  Neve: variants(snow, nightSnow),
+  Temporale: variants(storm, nightStorm),
+};
 
 export function WeatherIcon({
   code,
@@ -53,14 +55,11 @@ export function WeatherIcon({
   day?: number;
   size?: number;
 }) {
+  const label = condition(code);
+  const icon = icons[label][day ? "day" : "night"];
   return (
-    <span
-      className="symbol"
-      role="img"
-      aria-label={condition(code)}
-      title={condition(code)}
-    >
-      <Icon ssr icon={iconFor(code, day)} width={size} />
+    <span className="symbol" role="img" aria-label={label} title={label}>
+      <Icon ssr icon={icon} width={size} />
     </span>
   );
 }
