@@ -46,7 +46,23 @@ class WeatherServiceTest {
             .andExpect(queryParam("timezone", "auto"))
             .andRespond(
                 withSuccess(
-                    "{\"current\":{},\"hourly\":{},\"daily\":{}}",
+                    // Jackson richiede i valori primitivi di Current anche nel JSON simulato.
+                    """
+                    {
+                      "current": {
+                        "time": "2026-01-01T12:00",
+                        "temperature_2m": 22.5,
+                        "relative_humidity_2m": 60,
+                        "apparent_temperature": 23.0,
+                        "is_day": 1,
+                        "weather_code": 0,
+                        "wind_speed_10m": 8.5,
+                        "surface_pressure": 1013.0
+                      },
+                      "hourly": {},
+                      "daily": {}
+                    }
+                    """,
                     MediaType.APPLICATION_JSON
                 )
             );
