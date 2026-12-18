@@ -23,8 +23,14 @@ public final class ValidationProblemDetail extends ProblemDetail {
         this.errors = errors;
     }
 
-    // Spring serializza le estensioni al primo livello del JSON. Swagger altrimenti
-    // mostrerebbe anche un campo "properties" che il client non riceve.
+    // Override solo per la documentazione Swagger/OpenAPI.
+    // Nel JSON reale gli errori stanno al primo livello, in "errors",
+    // e non esiste nessun campo "properties". Swagger però, vedendo
+    // getProperties() ereditato da ProblemDetail, lo mostrerebbe nello
+    // schema e farebbe credere al client di dover leggere
+    // "properties.errors" invece di "errors".
+    // Per questo lo nascondiamo con @Schema(hidden = true):
+    // il comportamento a runtime non cambia, restituiamo super.
     @Override
     @Schema(hidden = true)
     public Map<String, Object> getProperties() {
