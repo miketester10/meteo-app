@@ -28,12 +28,12 @@ public class WeatherService {
                 .retrieve()
                 .body(SearchResult.class);
 
-        // Body assente: il provider è guasto, non è "nessuna città trovata".
+        // Body assente: Geocoding è guasto, non è "nessuna città trovata".
         if (response == null) {
-            throw new RestClientException("Risposta ricerca città mancante");
+            throw new RestClientException("Risposta da Geocoding mancante");
         }
 
-        // Il provider omette results quando non trova località.
+        // Geocoding omette results quando non trova località: lista vuota valida.
         return response.results() == null ? List.of() : response.results();
     }
 
@@ -52,10 +52,14 @@ public class WeatherService {
 
         var response = weatherClient.get().uri(uri).retrieve().body(Forecast.class);
 
-        // Se manca una sezione obbligatoria la risposta è incompleta: meglio
-        // un 502 qui che un 200 con null che rompe il frontend.
-        if (response == null
-                || response.current() == null
+        // Body assente: Open-Meteo è guasto, non ha mandato nessuna previsione.
+        if (response == null) {
+            throw new RestClientException("Risposta da Open-Meteo mancante");
+        }
+
+        // Body presente ma incompleto: meglio un 502 qui che un 200 con null
+        // che rompe il frontend.
+        if (response.current() == null
                 || response.hourly() == null
                 || response.daily() == null) {
             throw new RestClientException("Previsioni incomplete");
