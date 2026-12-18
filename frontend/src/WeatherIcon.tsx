@@ -6,10 +6,18 @@ import partlyNight from "@iconify-icons/meteocons/partly-cloudy-night-fill";
 import cloudy from "@iconify-icons/meteocons/overcast-fill";
 import fogDay from "@iconify-icons/meteocons/fog-day-fill";
 import fogNight from "@iconify-icons/meteocons/fog-night-fill";
-import rain from "@iconify-icons/meteocons/rain-fill";
+import cloud from "@iconify-icons/meteocons/cloudy-fill";
 import storm from "@iconify-icons/meteocons/thunderstorms-fill";
 import snow from "@iconify-icons/meteocons/snow-fill";
 import { condition } from "./weather";
+
+// Le gocce restano visibili anche se il browser sospende le animazioni SVG.
+const rain = {
+  ...cloud,
+  body: `<g transform="translate(0 -32)">${cloud.body}</g>
+    <path d="M194 356l-23 45 M243 368l-35 68 M292 356l-23 45 M341 368l-35 68"
+      fill="none" stroke="#159fe8" stroke-width="23" stroke-linecap="round"/>`,
+};
 
 function iconFor(code: number, day: number) {
   if (code === 0) return day ? sun : moon;
