@@ -15,4 +15,11 @@ public record CitySearchRequest(
     @NotBlank(message = "Il nome della città è obbligatorio")
     @Size(min = 2, max = 80, message = "Il nome deve contenere da 2 a 80 caratteri")
     String name
-) {}
+) {
+    // Normalizzo prima della validazione: "x " deve fallire @Size, " Roma " cerca Roma.
+    public CitySearchRequest {
+        if (name != null) {
+            name = name.strip();
+        }
+    }
+}
