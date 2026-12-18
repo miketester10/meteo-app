@@ -259,6 +259,10 @@ return new ValidationProblemDetail(errors);
 
 Il getter generato da Lombok permette a Jackson di serializzare `errors` al primo livello del JSON. Swagger usa la stessa classe nelle annotazioni `@ApiResponse` delle due operazioni. I gestori di 404, 502 e 503 continuano a restituire `ProblemDetail` perché non hanno errori per campo.
 
+### Perché Swagger nasconde `properties`
+
+Spring espone le proprietà aggiuntive di `ProblemDetail` direttamente alla radice del JSON. Springdoc vede anche il getter Java `getProperties()` e lo interpreta come un campo della risposta. [OpenApiConfig](../backend/src/main/java/it/aria/meteo/config/OpenApiConfig.java) rimuove quel campo dagli schemi di `ProblemDetail` e `ValidationProblemDetail`. La sezione OpenAPI `properties` resta al suo posto perché contiene l’elenco dei campi, compreso `errors` per il 400. La personalizzazione riguarda solo la documentazione.
+
 `ProblemDetail` descrive il problema. Spring MVC ricava lo stato HTTP da `problem.getStatus()` e seleziona il formato della risposta. Con la configurazione di Aria gli handler producono `application/problem+json` anche nei test con `Accept: text/html`. `ResponseEntity<ProblemDetail>` rimane utile se occorre controllare altri header, per esempio `Retry-After` su un 503. Gli handler di Aria restituiscono direttamente il problema. [ProblemDetailCharset](../backend/src/main/java/it/aria/meteo/exception/ProblemDetailCharset.java) esplicita UTF-8 nel Content-Type delle risposte `application/problem+json`.
 
 ## 5. Prova pratica con browser, Postman e curl

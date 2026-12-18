@@ -22,12 +22,4 @@ public final class ValidationProblemDetail extends ProblemDetail {
         setDetail("Uno o più parametri non sono validi");
         this.errors = errors;
     }
-
-    // Spring serializza le estensioni al primo livello del JSON. Swagger altrimenti
-    // mostrerebbe anche un campo "properties" che il client non riceve.
-    @Override
-    @Schema(hidden = true)
-    public Map<String, Object> getProperties() {
-        return super.getProperties();
-    }
 }

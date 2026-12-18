@@ -35,6 +35,12 @@ class OpenApiTest {
             var errorSchema = operation.at("/responses/400/content/application~1problem+json/schema");
             assertThat(errorSchema.path("$ref").asString()).isEqualTo("#/components/schemas/ValidationProblemDetail");
 
+            for (String status : List.of("502", "503")) {
+                var response = operation.path("responses").path(status);
+                assertThat(response.at("/content/application~1problem+json/schema/$ref").asString())
+                    .isEqualTo("#/components/schemas/ProblemDetail");
+            }
+
             var parameters = operation.path("parameters");
             // @ParameterObject espande i DTO di ingresso in singoli parametri della query.
             var expectedNames = endpoint.equals("/api/cities")
@@ -47,6 +53,11 @@ class OpenApiTest {
             }
             assertThat(parameterNames).containsExactlyInAnyOrderElementsOf(expectedNames);
         }
+
+        // Il primo "properties" è la sezione OpenAPI che elenca i campi del JSON.
+        // Al suo interno non deve esserci un secondo campo chiamato "properties".
+        assertThat(document.at("/components/schemas/ProblemDetail/properties").propertyNames())
+            .containsExactlyInAnyOrder("type", "status", "title", "detail", "instance");
 
         var validation = document.at("/components/schemas/ValidationProblemDetail");
         assertThat(validation.path("properties").propertyNames())

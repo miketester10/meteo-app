@@ -167,7 +167,8 @@ class WeatherControllerTest {
         mvc.perform(get("/api/forecast?latitude=0&longitude=0").accept("text/html"))
             .andExpect(status().isServiceUnavailable())
             .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
-            .andExpect(jsonPath("$.status").value(503));
+            .andExpect(jsonPath("$.status").value(503))
+            .andExpect(jsonPath("$.properties").doesNotHaveJsonPath());
     }
 
     @Test
@@ -176,6 +177,7 @@ class WeatherControllerTest {
         mvc.perform(get("/api/cities?name=prova").accept("text/html"))
             .andExpect(status().isBadGateway())
             .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
-            .andExpect(jsonPath("$.status").value(502));
+            .andExpect(jsonPath("$.status").value(502))
+            .andExpect(jsonPath("$.properties").doesNotHaveJsonPath());
     }
 }
