@@ -33,4 +33,14 @@ public class ValidationErrors {
         problem.setProperty("errors", errors);
         return problem;
     }
+
+    @ExceptionHandler(InvalidCoordinateException.class)
+    public ProblemDetail invalidCoordinate(InvalidCoordinateException ex) {
+        // Stesso formato degli altri errori di validazione: errors con un array per campo.
+        var problem = ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST, "Uno o più parametri non sono validi"
+        );
+        problem.setProperty("errors", Map.of(ex.getField(), List.of(ex.getMessage())));
+        return problem;
+    }
 }
