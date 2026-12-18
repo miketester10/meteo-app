@@ -1,6 +1,7 @@
 package it.aria.meteo.service;
 
 import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
@@ -66,7 +67,29 @@ class WeatherServiceTest {
             .expect(requestTo(startsWith("https://api.open-meteo.com/v1/forecast?")))
             .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
 
-        assertThrows(RestClientException.class, () -> service.forecast(41.89, 12.49));
+        var exception = assertThrows(
+            RestClientException.class, () -> service.forecast(41.89, 12.49)
+        );
+        assertEquals("Previsioni incomplete", exception.getMessage());
+
+        server.verify();
+    }
+
+    @Test
+    void forecastWithMissingBodyThrows() {
+        // Body completamente assente: guasto del provider, non previsioni incomplete.
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var service = new WeatherService(builder.build());
+
+        server
+            .expect(requestTo(startsWith("https://api.open-meteo.com/v1/forecast?")))
+            .andRespond(withSuccess());
+
+        var exception = assertThrows(
+            RestClientException.class, () -> service.forecast(41.89, 12.49)
+        );
+        assertEquals("Risposta da Open-Meteo mancante", exception.getMessage());
 
         server.verify();
     }
@@ -82,7 +105,10 @@ class WeatherServiceTest {
             .expect(requestTo(startsWith("https://geocoding-api.open-meteo.com/v1/search?")))
             .andRespond(withSuccess());
 
-        assertThrows(RestClientException.class, () -> service.search("Roma"));
+        var exception = assertThrows(
+            RestClientException.class, () -> service.search("Roma")
+        );
+        assertEquals("Risposta da Geocoding mancante", exception.getMessage());
 
         server.verify();
     }
