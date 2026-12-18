@@ -28,8 +28,13 @@ public class WeatherService {
                 .retrieve()
                 .body(SearchResult.class);
 
+        // Body assente: il provider è guasto, non è "nessuna città trovata".
+        if (response == null) {
+            throw new RestClientException("Risposta ricerca città mancante");
+        }
+
         // Il provider omette results quando non trova località.
-        return response == null || response.results() == null ? List.of() : response.results();
+        return response.results() == null ? List.of() : response.results();
     }
 
     public Forecast forecast(double latitude, double longitude) {
@@ -47,8 +52,13 @@ public class WeatherService {
 
         var response = weatherClient.get().uri(uri).retrieve().body(Forecast.class);
 
-        if (response == null) {
-            throw new RestClientException("Previsioni mancanti");
+        // Se manca una sezione obbligatoria la risposta è incompleta: meglio
+        // un 502 qui che un 200 con null che rompe il frontend.
+        if (response == null
+                || response.current() == null
+                || response.hourly() == null
+                || response.daily() == null) {
+            throw new RestClientException("Previsioni incomplete");
         }
 
         return response;
