@@ -1,46 +1,45 @@
-import spriteUrl from "./weather-icons.svg?no-inline";
-import { Icon } from "@iconify/react";
-import sun from "@iconify-icons/meteocons/clear-day-fill";
-import moon from "@iconify-icons/meteocons/clear-night-fill";
-import cloudy from "@iconify-icons/meteocons/overcast-fill";
-import fogDay from "@iconify-icons/meteocons/fog-day-fill";
-import fogNight from "@iconify-icons/meteocons/fog-night-fill";
+import {
+  Cloud,
+  CloudDrizzle,
+  CloudFog,
+  CloudLightning,
+  CloudMoon,
+  CloudMoonRain,
+  CloudRain,
+  CloudSnow,
+  CloudSun,
+  Moon,
+  Snowflake,
+  Sun,
+  type LucideIcon,
+} from "lucide-react";
 import { condition } from "./weather";
 
-// Meteocons nasconde le precipitazioni finché non parte l'animazione.
-// Prepariamo una sola volta le icone statiche, mantenendo le sfumature originali.
-function staticIcon(icon: typeof sun) {
-  return {
-    ...icon,
-    body: icon.body
-      .replace(/<animate(?:Transform)?\b[^>]*\/>/g, "")
-      .replaceAll(' opacity="0"', ""),
-  };
+// Le icone statiche di Lucide restano visibili anche se Safari sospende le animazioni.
+// Usiamo la stessa condizione della dashboard per evitare due classificazioni diverse.
+function iconFor(code: number, day: boolean): LucideIcon {
+  switch (condition(code)) {
+    case "Sereno":
+      return day ? Sun : Moon;
+    case "Poco nuvoloso":
+    case "Parzialmente nuvoloso":
+      return day ? CloudSun : CloudMoon;
+    case "Nuvoloso":
+      return Cloud;
+    case "Nebbia":
+      return CloudFog;
+    case "Pioviggine":
+      return day ? CloudDrizzle : CloudMoonRain;
+    case "Pioggia":
+    case "Rovesci":
+      return day ? CloudRain : CloudMoonRain;
+    case "Neve":
+      // I codici 85 e 86 indicano rovesci di neve.
+      return code === 85 || code === 86 ? CloudSnow : Snowflake;
+    case "Temporale":
+      return CloudLightning;
+  }
 }
-
-function variants(day: typeof sun, night = day) {
-  return { day: staticIcon(day), night: staticIcon(night) };
-}
-
-function artwork(name: string) {
-  return { day: name, night: name + "-night" };
-}
-
-const partly = artwork("partly");
-const showers = artwork("rain");
-const snowShowers = artwork("snow-showers");
-const icons = {
-  Sereno: variants(sun, moon),
-  "Poco nuvoloso": partly,
-  "Parzialmente nuvoloso": partly,
-  Nuvoloso: variants(cloudy),
-  Nebbia: variants(fogDay, fogNight),
-  Pioviggine: artwork("drizzle"),
-  Pioggia: showers,
-  Rovesci: showers,
-  Neve: { day: "snow", night: "snow" },
-  Temporale: artwork("storm"),
-};
 
 export function WeatherIcon({
   code,
@@ -52,17 +51,10 @@ export function WeatherIcon({
   size?: number;
 }) {
   const label = condition(code);
-  const pair = code === 85 || code === 86 ? snowShowers : icons[label];
-  const icon = pair[day ? "day" : "night"];
+  const Icon = iconFor(code, Boolean(day));
   return (
     <span className="symbol" role="img" aria-label={label} title={label}>
-      {typeof icon === "string" ? (
-        <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-          <use href={`${spriteUrl}#${icon}`} />
-        </svg>
-      ) : (
-        <Icon ssr icon={icon} width={size} />
-      )}
+      <Icon size={size} strokeWidth={1.6} aria-hidden="true" />
     </span>
   );
 }
