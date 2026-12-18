@@ -37,6 +37,13 @@ class OpenApiTest {
 
             for (String status : List.of("502", "503")) {
                 var response = operation.path("responses").path(status);
+                var examples = response.at("/content/application~1problem+json/examples");
+                String expectedDetail = status.equals("502")
+                    ? "Risposta del servizio esterno non valida"
+                    : "Servizio esterno irraggiungibile";
+                assertThat(examples.values()).isNotEmpty().allSatisfy(example ->
+                    assertThat(example.at("/value/detail").asString()).isEqualTo(expectedDetail)
+                );
                 assertThat(response.at("/content/application~1problem+json/schema/$ref").asString())
                     .isEqualTo("#/components/schemas/ProblemDetail");
             }

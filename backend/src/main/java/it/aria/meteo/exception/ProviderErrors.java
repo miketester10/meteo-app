@@ -14,21 +14,21 @@ import org.springframework.web.client.RestClientException;
 @RestControllerAdvice
 public class ProviderErrors {
 
+    // Entrambi gli endpoint usano gli stessi messaggi pubblici. I dettagli tecnici
+    // dell’eccezione restano nei log perché possono includere dati della richiesta.
     @ExceptionHandler(ResourceAccessException.class)
     ProblemDetail unreachable(ResourceAccessException ex) {
         // L'eccezione come ultimo argomento fa stampare anche lo stack trace,
-        // utile per capire dove la chiamata a Open-Meteo si è interrotta.
-        log.error("Open-Meteo irraggiungibile: {}", ex.getMessage(), ex);
-        return ProblemDetail.forStatusAndDetail(
-                HttpStatus.SERVICE_UNAVAILABLE,
-                "Open-Meteo irraggiungibile");
+        // utile per capire dove la chiamata al servizio esterno si è interrotta.
+        String detail = "Servizio esterno irraggiungibile";
+        log.error("{}: {}", detail, ex.getMessage(), ex);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, detail);
     }
 
     @ExceptionHandler(RestClientException.class)
     ProblemDetail invalidResponse(RestClientException ex) {
-        log.error("Risposta di Open-Meteo non valida: {}", ex.getMessage(), ex);
-        return ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_GATEWAY,
-                "Risposta di Open-Meteo non valida");
+        String detail = "Risposta del servizio esterno non valida";
+        log.error("{}: {}", detail, ex.getMessage(), ex);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, detail);
     }
 }

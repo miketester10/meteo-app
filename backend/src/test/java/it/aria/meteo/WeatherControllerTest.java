@@ -167,6 +167,7 @@ class WeatherControllerTest {
         mvc.perform(get("/api/forecast?latitude=0&longitude=0").accept("text/html"))
             .andExpect(status().isServiceUnavailable())
             .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+            .andExpect(jsonPath("$.detail").value("Servizio esterno irraggiungibile"))
             .andExpect(jsonPath("$.status").value(503))
             .andExpect(jsonPath("$.properties").doesNotHaveJsonPath());
     }
@@ -177,7 +178,26 @@ class WeatherControllerTest {
         mvc.perform(get("/api/cities?name=prova").accept("text/html"))
             .andExpect(status().isBadGateway())
             .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+            .andExpect(jsonPath("$.detail").value("Risposta del servizio esterno non valida"))
             .andExpect(jsonPath("$.status").value(502))
             .andExpect(jsonPath("$.properties").doesNotHaveJsonPath());
+    }
+
+    @Test
+    void reportsGeocodingTimeout() throws Exception {
+        when(service.search("prova")).thenThrow(new ResourceAccessException("timeout"));
+
+        mvc.perform(get("/api/cities?name=prova"))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.detail").value("Servizio esterno irraggiungibile"));
+    }
+
+    @Test
+    void reportsInvalidForecastResponse() throws Exception {
+        when(service.forecast(0, 0)).thenThrow(new RestClientException("errore provider"));
+
+        mvc.perform(get("/api/forecast?latitude=0&longitude=0"))
+            .andExpect(status().isBadGateway())
+            .andExpect(jsonPath("$.detail").value("Risposta del servizio esterno non valida"));
     }
 }

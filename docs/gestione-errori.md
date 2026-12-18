@@ -236,10 +236,10 @@ Questo corpo viene dalla gestione standard di Spring Boot. Se preferisci HTML, r
 
 [ProviderErrors.java](../backend/src/main/java/it/aria/meteo/exception/ProviderErrors.java) registra l'eccezione nei log e restituisce un problema sintetico al client.
 
-| Eccezione | Stato | `detail` |
+| Eccezione | Stato | `detail` per entrambi gli endpoint |
 |---|---|---|
-| `ResourceAccessException` | 503 Service Unavailable | Open-Meteo irraggiungibile |
-| Altra `RestClientException` gestita | 502 Bad Gateway | Risposta di Open-Meteo non valida |
+| `ResourceAccessException` | 503 Service Unavailable | Servizio esterno irraggiungibile |
+| Altra `RestClientException` gestita | 502 Bad Gateway | Risposta del servizio esterno non valida |
 
 [WeatherService](../backend/src/main/java/it/aria/meteo/service/WeatherService.java) distingue i casi in cui il provider risponde senza dati.
 

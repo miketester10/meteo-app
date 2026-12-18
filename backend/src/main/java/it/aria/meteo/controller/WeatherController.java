@@ -73,12 +73,12 @@ public class WeatherController {
             mediaType = "application/problem+json",
             schema = @Schema(implementation = ProblemDetail.class),
             examples = @ExampleObject(
-                name = "Risposta del provider non valida",
+                name = "Risposta del servizio esterno non valida",
                 value = """
                         {
                           "title": "Bad Gateway",
                           "status": 502,
-                          "detail": "Risposta di Open-Meteo non valida",
+                          "detail": "Risposta del servizio esterno non valida",
                           "instance": "/api/cities"
                         }
                         """
@@ -87,7 +87,7 @@ public class WeatherController {
     )
     @ApiResponse(
         responseCode = "503",
-        description = "Open-Meteo irraggiungibile per un errore di rete o un timeout.",
+        description = "Servizio esterno irraggiungibile per un errore di rete o un timeout.",
         content = @Content(
             mediaType = "application/problem+json",
             schema = @Schema(implementation = ProblemDetail.class),
@@ -97,7 +97,7 @@ public class WeatherController {
                         {
                           "title": "Service Unavailable",
                           "status": 503,
-                          "detail": "Open-Meteo irraggiungibile",
+                          "detail": "Servizio esterno irraggiungibile",
                           "instance": "/api/cities"
                         }
                         """
@@ -154,12 +154,12 @@ public class WeatherController {
             mediaType = "application/problem+json",
             schema = @Schema(implementation = ProblemDetail.class),
             examples = @ExampleObject(
-                name = "Risposta del provider non valida",
+                name = "Risposta del servizio esterno non valida",
                 value = """
                         {
                           "title": "Bad Gateway",
                           "status": 502,
-                          "detail": "Risposta di Open-Meteo non valida",
+                          "detail": "Risposta del servizio esterno non valida",
                           "instance": "/api/forecast"
                         }
                         """
@@ -168,7 +168,7 @@ public class WeatherController {
     )
     @ApiResponse(
         responseCode = "503",
-        description = "Open-Meteo irraggiungibile per un errore di rete o un timeout.",
+        description = "Servizio esterno irraggiungibile per un errore di rete o un timeout.",
         content = @Content(
             mediaType = "application/problem+json",
             schema = @Schema(implementation = ProblemDetail.class),
@@ -178,7 +178,7 @@ public class WeatherController {
                         {
                           "title": "Service Unavailable",
                           "status": 503,
-                          "detail": "Open-Meteo irraggiungibile",
+                          "detail": "Servizio esterno irraggiungibile",
                           "instance": "/api/forecast"
                         }
                         """
