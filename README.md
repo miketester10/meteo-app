@@ -186,6 +186,12 @@ Per riprodurre i due casi senza contattare Open-Meteo, esegui `mvn -Dtest=Weathe
 | `backend/` | `mvn test` | JUnit, MockMvc e Mockito verificano gli endpoint e lo schema OpenAPI. |
 | `backend/` | `mvn clean package` | Esegue i test e crea il JAR in `target/`. |
 
+### Icone meteo Aria
+
+[WeatherIcon](frontend/src/WeatherIcon.tsx) sceglie un SVG statico in base alla condizione e a `is_day`. Per le previsioni giornaliere usa la variante diurna. I codici 85 e 86 mostrano una nuvola con fiocchi, gli altri codici neve un fiocco singolo. Il file `sleet.svg` è riservato alla pioggia mista a neve, che i codici attualmente gestiti non identificano esplicitamente.
+
+Per verificare le icone esegui `npm test` e `npm run build` da `frontend/`. Con l’app avviata controlla il contrasto nei temi chiaro e scuro nella scheda attuale e nelle previsioni orarie e giornaliere.
+
 ## Risoluzione dei problemi
 
 Per le richieste HTML gestite da `/error`, Spring Boot usa `static/error/4xx.html` per gli errori del client e `static/error/5xx.html` per quelli del server. Gli handler delle API mantengono le risposte JSON dettagliate. Per provare entrambe le pagine senza causare guasti sul server, esegui `mvn -Dtest=ErrorPageTest test` da `backend/`.
@@ -197,6 +203,6 @@ Per le richieste HTML gestite da `/error`, Spring Boot usa `static/error/4xx.htm
 
 ## Dati e risorse
 
-Le previsioni provengono da [Open-Meteo](https://open-meteo.com/), le località da [GeoNames](https://www.geonames.org/). Le icone usano [Lucide](https://lucide.dev/) React con componenti statici per le condizioni meteo. Prima di distribuire l’app verifica le [condizioni di utilizzo di Open-Meteo](https://open-meteo.com/en/terms).
+Le previsioni provengono da [Open-Meteo](https://open-meteo.com/), le località da [GeoNames](https://www.geonames.org/). Le condizioni meteo usano il [set SVG Aria](frontend/src/assets/meteo). I controlli dell’interfaccia usano [Lucide React](https://lucide.dev/). Prima di distribuire l’app verifica le [condizioni di utilizzo di Open-Meteo](https://open-meteo.com/en/terms).
 
 Per contribuire consulta [AGENTS.md](AGENTS.md).

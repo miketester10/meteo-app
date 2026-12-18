@@ -180,7 +180,6 @@ h1 small {
 
 .symbol {
   display: inline-flex;
-  filter: drop-shadow(0 2px 2px #23568a20);
   flex-shrink: 0;
 }
 
@@ -534,7 +533,8 @@ a {
   .temperature strong {
     font-size: 66px;
   }
-  .temperature .symbol svg {
+  .temperature .symbol img {
+    height: auto;
     width: 74px;
   }
   .condition {
@@ -588,7 +588,12 @@ a {
 }
 
 .symbol {
-  filter: drop-shadow(0 2px 2px #23568a30) saturate(1.45) contrast(0.9);
+  /* Il bordo in ombra separa le nuvole chiare dalle schede bianche. */
+  filter: drop-shadow(0 1px 1px #23568a85);
+}
+
+:root[data-mantine-color-scheme="light"] .symbol .snowflake {
+  filter: brightness(0.72) saturate(1.3);
 }
 
 @media (max-width: 580px) {
