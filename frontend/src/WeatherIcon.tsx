@@ -1,19 +1,10 @@
+import spriteUrl from "./weather-icons.svg?no-inline";
 import { Icon } from "@iconify/react";
 import sun from "@iconify-icons/meteocons/clear-day-fill";
 import moon from "@iconify-icons/meteocons/clear-night-fill";
-import partlyDay from "@iconify-icons/meteocons/partly-cloudy-day-fill";
-import partlyNight from "@iconify-icons/meteocons/partly-cloudy-night-fill";
 import cloudy from "@iconify-icons/meteocons/overcast-fill";
 import fogDay from "@iconify-icons/meteocons/fog-day-fill";
 import fogNight from "@iconify-icons/meteocons/fog-night-fill";
-import drizzle from "@iconify-icons/meteocons/drizzle-fill";
-import nightDrizzle from "@iconify-icons/meteocons/partly-cloudy-night-drizzle-fill";
-import rain from "@iconify-icons/meteocons/rain-fill";
-import nightRain from "@iconify-icons/meteocons/partly-cloudy-night-rain-fill";
-import snow from "@iconify-icons/meteocons/snow-fill";
-import nightSnow from "@iconify-icons/meteocons/partly-cloudy-night-snow-fill";
-import storm from "@iconify-icons/meteocons/thunderstorms-fill";
-import nightStorm from "@iconify-icons/meteocons/thunderstorms-night-fill";
 import { condition } from "./weather";
 
 // Meteocons nasconde le precipitazioni finché non parte l'animazione.
@@ -31,19 +22,24 @@ function variants(day: typeof sun, night = day) {
   return { day: staticIcon(day), night: staticIcon(night) };
 }
 
-const partly = variants(partlyDay, partlyNight);
-const showers = variants(rain, nightRain);
+function artwork(name: string) {
+  return { day: name, night: name + "-night" };
+}
+
+const partly = artwork("partly");
+const showers = artwork("rain");
+const snowShowers = artwork("snow-showers");
 const icons = {
   Sereno: variants(sun, moon),
   "Poco nuvoloso": partly,
   "Parzialmente nuvoloso": partly,
   Nuvoloso: variants(cloudy),
   Nebbia: variants(fogDay, fogNight),
-  Pioviggine: variants(drizzle, nightDrizzle),
+  Pioviggine: artwork("drizzle"),
   Pioggia: showers,
   Rovesci: showers,
-  Neve: variants(snow, nightSnow),
-  Temporale: variants(storm, nightStorm),
+  Neve: { day: "snow", night: "snow" },
+  Temporale: artwork("storm"),
 };
 
 export function WeatherIcon({
@@ -56,10 +52,17 @@ export function WeatherIcon({
   size?: number;
 }) {
   const label = condition(code);
-  const icon = icons[label][day ? "day" : "night"];
+  const pair = code === 85 || code === 86 ? snowShowers : icons[label];
+  const icon = pair[day ? "day" : "night"];
   return (
     <span className="symbol" role="img" aria-label={label} title={label}>
-      <Icon ssr icon={icon} width={size} />
+      {typeof icon === "string" ? (
+        <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+          <use href={`${spriteUrl}#${icon}`} />
+        </svg>
+      ) : (
+        <Icon ssr icon={icon} width={size} />
+      )}
     </span>
   );
 }
