@@ -32,6 +32,9 @@ class OpenApiTest {
                 "503"
             );
 
+            var errorSchema = operation.at("/responses/400/content/application~1problem+json/schema");
+            assertThat(errorSchema.path("$ref").asString()).isEqualTo("#/components/schemas/BadRequestResponse");
+
             var parameters = operation.path("parameters");
             // @ParameterObject espande i DTO di ingresso in singoli parametri della query.
             var expectedNames = endpoint.equals("/api/cities")
@@ -44,6 +47,10 @@ class OpenApiTest {
             }
             assertThat(parameterNames).containsExactlyInAnyOrderElementsOf(expectedNames);
         }
+
+        var messages = document.at("/components/schemas/BadRequestResponse/properties/errors/additionalProperties");
+        assertThat(messages.path("type").asString()).isEqualTo("array");
+        assertThat(messages.at("/items/type").asString()).isEqualTo("string");
 
         // Gli schemi riutilizzabili descrivono le risposte; i DTO di ingresso sono già verificati sopra.
         assertThat(document.at("/components/schemas").propertyNames()).contains(

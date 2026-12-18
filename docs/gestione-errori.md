@@ -104,23 +104,21 @@ Nel parametro `@Valid @ParameterObject @ModelAttribute ForecastRequest request` 
 ### Come viene costruito il campo `errors`
 
 ```java
-Map<String, String> errors = new HashMap<>();
+Map<String, List<String>> errors = new HashMap<>();
 for (var error : ex.getBindingResult().getFieldErrors()) {
     String message = error.isBindingFailure()
         ? "Inserisci una coordinata numerica valida"
         : error.getDefaultMessage();
 
-    if ("NotBlank".equals(error.getCode())) {
-        errors.put(error.getField(), message);
-    } else {
-        errors.putIfAbsent(error.getField(), message);
-    }
+    errors.computeIfAbsent(error.getField(), field -> new ArrayList<>()).add(message);
 }
 ```
 
 Ogni chiave identifica un campo. Se `latitude=ciao` non si converte in numero, l'handler evita di esporre i dettagli Java. Se invece il numero è valido ma fuori intervallo, usa il messaggio del vincolo.
 
-In [CitySearchRequest](../backend/src/main/java/it/aria/meteo/dto/CitySearchRequest.java) un nome vuoto viola sia `@NotBlank` sia `@Size`. Se arriva prima `Size`, `put` lo sostituisce con il messaggio di `NotBlank`. Se arriva prima `NotBlank`, `putIfAbsent` conserva il messaggio già presente. Per questo la risposta è stabile anche se cambia l'ordine dei controlli. `HashMap` non garantisce l'ordine delle chiavi. Nel frontend leggi `errors.latitude` o `errors.name` per nome.
+In [CitySearchRequest](../backend/src/main/java/it/aria/meteo/dto/CitySearchRequest.java) un nome vuoto viola sia `@NotBlank` sia `@Size`. Alla prima violazione `computeIfAbsent` crea una lista per `name`. Alla seconda recupera la stessa lista. Ogni `add` conserva un messaggio, senza sovrascrivere il precedente. L'ordine delle violazioni può cambiare.
+
+**Migrazione dei client** — Ogni valore di `errors` passa da stringa ad array di stringhe, anche con una sola violazione. In TypeScript usa `Record<string, string[]>`. Per mostrare tutti i messaggi di un campo puoi usare `errors.name?.join(" · ")`. I campi validi sono assenti dalla mappa.
 
 ## 4. Come leggere i JSON
 
@@ -139,6 +137,27 @@ In [CitySearchRequest](../backend/src/main/java/it/aria/meteo/dto/CitySearchRequ
 
 `status` è il codice HTTP, `title` il titolo generale, `detail` la spiegazione specifica e `instance` il percorso della richiesta. Nei risultati locali `instance` non include la query. Il campo opzionale `type` è omesso in questi esempi e il valore implicito è `about:blank`.
 
+### Nome vuoto
+
+`GET /api/cities?name=` restituisce **400**. L'array contiene entrambi i messaggi.
+
+```json
+{
+  "detail": "Uno o più parametri non sono validi",
+  "instance": "/api/cities",
+  "status": 400,
+  "title": "Bad Request",
+  "errors": {
+    "name": [
+      "Il nome della città è obbligatorio",
+      "Il nome deve contenere da 2 a 80 caratteri"
+    ]
+  }
+}
+```
+
+Con `GET /api/cities` il parametro assente vale `null`. Solo `@NotBlank` fallisce e l'array contiene un messaggio.
+
 ### Coordinate vuote
 
 `GET /api/forecast?latitude=&longitude=` restituisce **400** con `Content-Type: application/problem+json`.
@@ -150,19 +169,19 @@ In [CitySearchRequest](../backend/src/main/java/it/aria/meteo/dto/CitySearchRequ
   "status": 400,
   "title": "Bad Request",
   "errors": {
-    "latitude": "La latitudine è obbligatoria",
-    "longitude": "La longitudine è obbligatoria"
+    "latitude": ["La latitudine è obbligatoria"],
+    "longitude": ["La longitudine è obbligatoria"]
   }
 }
 ```
 
 Con `/api/forecast` senza parametri si ottengono gli stessi due errori. Negli esempi seguenti cambia la parte `errors` del problema.
 
-| Richiesta GET | Campo | Messaggio |
+| Richiesta GET | Campo | Unico messaggio nell'array |
 |---|---|---|
 | `/api/forecast?latitude=-10&longitude=-200` | `longitude` | La longitudine minima è -180 |
 | `/api/forecast?latitude=ciao&longitude=12` | `latitude` | Inserisci una coordinata numerica valida |
-| `/api/cities?name=` | `name` | Il nome della città è obbligatorio |
+| `/api/cities` | `name` | Il nome della città è obbligatorio |
 | `/api/cities?name=x` | `name` | Il nome deve contenere da 2 a 80 caratteri |
 
 Per `latitude=-10&longitude=-200`, la latitudine è compresa tra −90 e 90. Solo la longitudine è fuori dall'intervallo da −180 a 180.
@@ -247,10 +266,10 @@ curl -sS -i -H 'Accept: text/html' 'https://ariameteo.it/api/pippo'
 curl -sS -i -H 'Accept: text/html' 'https://ariameteo.it/api/forecast?latitude=&longitude='
 ```
 
-Per estrarre solo il messaggio con `jq` ometti `-i`, altrimenti anche gli header finirebbero nel parser JSON.
+Per stampare ogni messaggio su una riga con `jq` ometti `-i`, altrimenti anche gli header finirebbero nel parser JSON.
 
 ```sh
-curl -sS -H 'Accept: application/json' 'https://ariameteo.it/api/forecast?latitude=-10&longitude=-200' | jq -r '.errors.longitude'
+curl -sS -H 'Accept: application/json' 'https://ariameteo.it/api/forecast?latitude=-10&longitude=-200' | jq -r '.errors.longitude[]'
 ```
 
 Risultato atteso — `La longitudine minima è -180`.

@@ -127,7 +127,9 @@ Espandi una richiesta, seleziona **Try it out**, compila i campi e premi **Execu
 | GET `/api/cities` | `CitySearchRequest` con `name` obbligatorio | Lista di `City` |
 | GET `/api/forecast` | `ForecastRequest` con `latitude` e `longitude` obbligatorie | `Forecast` con `Current`, `Hourly` e `Daily` |
 
-I parametri mancanti, non numerici o fuori limite restituiscono 400 in `application/problem+json`. Il campo `errors` associa ogni parametro non valido al suo messaggio. Per esempio, con `/api/forecast?latitude=-10&longitude=-200` il campo `errors.longitude` vale «La longitudine minima è -180». Lo schema Swagger è `BadRequestResponse`. Gli errori 502 e 503 usano `ProblemDetail` con tipo `application/problem+json`. Il test `OpenApiTest` controlla la specifica generata senza contattare il servizio meteo.
+**Modifica per i client** — Ogni campo di `errors` ora contiene un array anche per una sola violazione. Con `/api/forecast?latitude=-10&longitude=-200` si ottiene `{"longitude":["La longitudine minima è -180"]}` dentro `errors`. Con `/api/cities?name=` la lista `errors.name` contiene sia il messaggio sul nome obbligatorio sia quello sulla lunghezza. L’ordine dei messaggi può variare. Consulta la [guida agli errori](docs/gestione-errori.md) per gli esempi completi.
+
+I parametri mancanti, non numerici o fuori limite restituiscono 400 in `application/problem+json`. Lo schema Swagger `BadRequestResponse` descrive `errors` come una mappa di array di stringhe. Gli errori 502 e 503 usano `ProblemDetail` con tipo `application/problem+json`. Il test `OpenApiTest` controlla la specifica generata senza contattare il servizio meteo.
 
 ### Esempi e verifica
 
