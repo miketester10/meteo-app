@@ -1,6 +1,8 @@
 package it.aria.meteo.service;
 
 import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -9,6 +11,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 class WeatherServiceTest {
 
@@ -40,9 +43,62 @@ class WeatherServiceTest {
                 )
             )
             .andExpect(queryParam("timezone", "auto"))
-            .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+            .andRespond(
+                withSuccess(
+                    "{\"current\":{},\"hourly\":{},\"daily\":{}}",
+                    MediaType.APPLICATION_JSON
+                )
+            );
 
         service.forecast(-33.86, 151.21);
+
+        server.verify();
+    }
+
+    @Test
+    void forecastWithIncompleteProviderResponseThrows() {
+        // Il provider risponde {}: mancano current, hourly e daily.
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var service = new WeatherService(builder.build());
+
+        server
+            .expect(requestTo(startsWith("https://api.open-meteo.com/v1/forecast?")))
+            .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+
+        assertThrows(RestClientException.class, () -> service.forecast(41.89, 12.49));
+
+        server.verify();
+    }
+
+    @Test
+    void searchWithMissingBodyThrows() {
+        // Body completamente assente: guasto del provider, non lista vuota.
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var service = new WeatherService(builder.build());
+
+        server
+            .expect(requestTo(startsWith("https://geocoding-api.open-meteo.com/v1/search?")))
+            .andRespond(withSuccess());
+
+        assertThrows(RestClientException.class, () -> service.search("Roma"));
+
+        server.verify();
+    }
+
+    @Test
+    void searchWithoutResultsReturnsEmptyList() {
+        // JSON valido senza results: nessuna città trovata, risposta legittima.
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var service = new WeatherService(builder.build());
+
+        server
+            .expect(requestTo(startsWith("https://geocoding-api.open-meteo.com/v1/search?")))
+            .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+
+        assertTrue(service.search("Xyzabc").isEmpty());
 
         server.verify();
     }
