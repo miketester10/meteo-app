@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Meteo")
 @ApiResponse(
     responseCode = "400",
-    description = "Parametro obbligatorio mancante, di tipo errato o fuori dai limiti indicati.",
+    description = "Parametri non validi. errors contiene un array di messaggi per ciascun campo.",
     content = @Content(
         mediaType = "application/problem+json",
         schema = @Schema(implementation = BadRequestResponse.class)

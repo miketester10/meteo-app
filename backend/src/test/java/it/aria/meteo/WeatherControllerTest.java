@@ -1,5 +1,7 @@
 package it.aria.meteo;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -50,23 +52,37 @@ class WeatherControllerTest {
     }
 
     @Test
-    void explainsInvalidCoordinatesAndCityNames() throws Exception {
+    void explainsInvalidCoordinates() throws Exception {
         for (String url : List.of("/api/forecast", "/api/forecast?latitude=&longitude=")) {
             mvc.perform(get(url).accept("text/html"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.instance").value("/api/forecast"))
-                .andExpect(jsonPath("$.errors.latitude").value("La latitudine è obbligatoria"))
-                .andExpect(jsonPath("$.errors.longitude").value("La longitudine è obbligatoria"));
+                .andExpect(jsonPath("$.errors.latitude").value(contains("La latitudine è obbligatoria")))
+                .andExpect(jsonPath("$.errors.longitude").value(contains("La longitudine è obbligatoria")));
         }
         mvc.perform(get("/api/forecast?latitude=-10&longitude=-200").accept("application/json"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.errors.latitude").doesNotExist())
-            .andExpect(jsonPath("$.errors.longitude").value("La longitudine minima è -180"));
+            .andExpect(jsonPath("$.errors.longitude").value(contains("La longitudine minima è -180")));
         mvc.perform(get("/api/forecast?latitude=abc&longitude=0"))
-            .andExpect(jsonPath("$.errors.latitude").value("Inserisci una coordinata numerica valida"));
-        mvc.perform(get("/api/cities?name="))
-            .andExpect(jsonPath("$.errors.name").value("Il nome della città è obbligatorio"));
+            .andExpect(jsonPath("$.errors.latitude").value(contains("Inserisci una coordinata numerica valida")));
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void reportsAllCityNameViolationsWithoutAssumingTheirOrder() throws Exception {
+        String required = "Il nome della città è obbligatorio";
+        String length = "Il nome deve contenere da 2 a 80 caratteri";
+
+        mvc.perform(get("/api/cities?name=").accept("text/html"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+            .andExpect(jsonPath("$.errors.name").value(containsInAnyOrder(required, length)));
+        mvc.perform(get("/api/cities"))
+            .andExpect(jsonPath("$.errors.name").value(contains(required)));
+        mvc.perform(get("/api/cities?name=x"))
+            .andExpect(jsonPath("$.errors.name").value(contains(length)));
         verifyNoInteractions(service);
     }
 
