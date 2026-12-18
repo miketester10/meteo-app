@@ -1,5 +1,6 @@
 package it.aria.meteo;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.mockito.Mockito.*;
@@ -13,6 +14,11 @@ import it.aria.meteo.exception.ValidationErrors;
 import it.aria.meteo.service.WeatherService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.client.ResourceAccessException;
@@ -167,17 +173,47 @@ class WeatherControllerTest {
         mvc.perform(get("/api/forecast?latitude=0&longitude=0").accept("text/html"))
             .andExpect(status().isServiceUnavailable())
             .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+            .andExpect(jsonPath("$.detail").value("Servizio esterno irraggiungibile"))
             .andExpect(jsonPath("$.status").value(503))
             .andExpect(jsonPath("$.properties").doesNotHaveJsonPath());
     }
 
     @Test
-    void reportsInvalidProviderResponse() throws Exception {
-        when(service.search("prova")).thenThrow(new RestClientException("errore provider"));
+    @ExtendWith(OutputCaptureExtension.class)
+    void logsMissingGeocodingResponse(CapturedOutput output) throws Exception {
+        String reason = "Risposta da Geocoding mancante";
+        when(service.search("prova")).thenThrow(new RestClientException(reason));
+
         mvc.perform(get("/api/cities?name=prova").accept("text/html"))
             .andExpect(status().isBadGateway())
             .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+            .andExpect(jsonPath("$.detail").value("Risposta del servizio esterno non valida"))
             .andExpect(jsonPath("$.status").value(502))
             .andExpect(jsonPath("$.properties").doesNotHaveJsonPath());
+
+        // Il motivo preciso serve a chi consulta i log, mentre il client riceve un messaggio generico.
+        assertThat(output.getAll()).contains(reason);
+    }
+
+    @Test
+    void reportsGeocodingTimeout() throws Exception {
+        when(service.search("prova")).thenThrow(new ResourceAccessException("timeout"));
+
+        mvc.perform(get("/api/cities?name=prova"))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.detail").value("Servizio esterno irraggiungibile"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Risposta da Open-Meteo mancante", "Previsioni incomplete"})
+    @ExtendWith(OutputCaptureExtension.class)
+    void logsInvalidForecastResponse(String reason, CapturedOutput output) throws Exception {
+        when(service.forecast(0, 0)).thenThrow(new RestClientException(reason));
+
+        mvc.perform(get("/api/forecast?latitude=0&longitude=0"))
+            .andExpect(status().isBadGateway())
+            .andExpect(jsonPath("$.detail").value("Risposta del servizio esterno non valida"));
+
+        assertThat(output.getAll()).contains(reason);
     }
 }

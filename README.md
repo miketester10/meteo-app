@@ -160,6 +160,8 @@ L’annotazione `@RestControllerAdvice` rende i gestori disponibili a entrambi g
 | Timeout o connessione rifiutata | `ResourceAccessException` | `unreachable()` | 503 Service Unavailable |
 | Errore HTTP del provider, corpo assente o illeggibile, oppure previsioni prive di `current`, `hourly` o `daily` | Altre `RestClientException` | `invalidResponse()` | 502 Bad Gateway |
 
+Per gli errori 502 e 503, `/api/cities` e `/api/forecast` restituiscono lo stesso `detail` a parità di stato HTTP. Il messaggio originale dell’eccezione resta nei log del backend.
+
 Per la ricerca città, un corpo JSON valido senza `results` indica che non ci sono corrispondenze. Aria restituisce **200** con `[]`. Se manca l’intero corpo della risposta del provider, restituisce **502**.
 
 **Perché un timeout produce 503 anche se `ResourceAccessException` estende `RestClientException`?** Spring sceglie il gestore più specifico tra quelli di `ProviderErrors`. Per un timeout di connessione, quindi, chiama `unreachable()`.
@@ -176,7 +178,7 @@ Entrambi i metodi usano `ProblemDetail.forStatusAndDetail(...)` per impostare il
 {
   "title": "Service Unavailable",
   "status": 503,
-  "detail": "Open-Meteo irraggiungibile",
+  "detail": "Servizio esterno irraggiungibile",
   "instance": "/api/forecast"
 }
 ```
@@ -187,12 +189,12 @@ Entrambi i metodi usano `ProblemDetail.forStatusAndDetail(...)` per impostare il
 {
   "title": "Bad Gateway",
   "status": 502,
-  "detail": "Risposta di Open-Meteo non valida",
+  "detail": "Risposta del servizio esterno non valida",
   "instance": "/api/cities"
 }
 ```
 
-Per riprodurre i due casi senza contattare Open-Meteo, esegui `mvn -Dtest=WeatherControllerTest test` da `backend/`. Mockito simula le eccezioni del servizio e MockMvc verifica il codice HTTP e il campo `status` del JSON.
+Per riprodurre i due casi senza contattare Open-Meteo, esegui `mvn -Dtest=WeatherControllerTest test` da `backend/`. Mockito simula le eccezioni del servizio e MockMvc verifica il codice HTTP e i campi `status` e `detail` del JSON.
 
 ## Test e verifiche
 
