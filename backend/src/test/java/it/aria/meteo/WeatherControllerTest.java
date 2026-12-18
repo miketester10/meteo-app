@@ -38,6 +38,20 @@ class WeatherControllerTest {
     }
 
     @Test
+    void stripsCityNameBeforeValidationAndSearch() throws Exception {
+        var city = new City(1, "Roma", null, "Italia", 41.89, 12.49);
+        when(service.search("Roma")).thenReturn(List.of(city));
+
+        mvc.perform(get("/api/cities").param("name", " Roma "))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].name").value("Roma"));
+        mvc.perform(get("/api/cities").param("name", "x "))
+            .andExpect(status().isBadRequest());
+        verify(service).search("Roma");
+        verifyNoMoreInteractions(service);
+    }
+
+    @Test
     void rejectsInvalidInputBeforeCallingProvider() throws Exception {
         mvc.perform(get("/api/cities?name=x")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/forecast?latitude=91&longitude=0")).andExpect(
