@@ -64,13 +64,13 @@ docker compose logs --tail=100
 
 Apri il dominio per verificare la pagina iniziale, `/swagger-ui/index.html` per Swagger e `/api/cities?name=Roma` per controllare una chiamata al provider meteo. Controlla con `docker compose ps` che non sia presente una mappatura pubblicata per 8080. Per arrestare l'app usa `docker compose down`: la rete esterna resta disponibile per gli altri container.
 
-La build Docker è stata verificata il 16 dicembre 2026: 10 test frontend e 6 test backend superati, creazione dell'immagine e avvio del container riusciti. Sono stati verificati la pagina iniziale, il contratto OpenAPI, l'assenza di porte pubblicate e l'utente non root. Ogni nuova build eseguita con `docker compose up -d --build` esegue i test del frontend e del backend quando i relativi stage vengono ricostruiti, senza necessità di una pipeline CI.
+Docker esegue i test quando ricostruisce le fasi di compilazione. Per rieseguire tutti i test anche se Docker ha già in cache le immagini intermedie, usa `docker compose build --no-cache`. Per verificare i singoli moduli consulta [Test e verifiche](#test-e-verifiche).
 
 ## Funzionalità
 
 - **Meteo attuale** con temperatura reale e percepita, umidità, vento, pressione e indice UV massimo.
 - **Previsioni orarie** con probabilità di precipitazioni. Scorri con il dito o usa le frecce.
-- **Riepilogo settimanale** con temperature minime e massime, alba, tramonto e durata del giorno.
+- **Riepilogo settimanale** con temperature minime e massime e probabilità di precipitazioni. La scheda del sole mostra alba, tramonto e durata del giorno per oggi.
 - **Preferiti e personalizzazione** con città salvate nel browser, selettore °C/°F e temi chiaro e scuro.
 
 ### Città iniziale e privacy
@@ -89,9 +89,15 @@ Per provare il GPS usa `localhost` sul PC oppure HTTPS con un certificato attend
 | --- | --- |
 | [frontend/src](frontend/src) | React, TypeScript, Mantine e Lucide React. Zod verifica le risposte HTTP. |
 | [backend/src/main/java/it/aria/meteo](backend/src/main/java/it/aria/meteo) | Spring Boot 4, validazione dei DTO, chiamate a Open-Meteo e gestione degli errori. |
-| [backend/src/test](backend/src/test) | Test dei controller e verifica del contratto OpenAPI. |
+| [backend/src/test](backend/src/test) | Test di controller, servizio meteo, pagine di errore, codifica UTF-8 e contratto OpenAPI. |
 
 Il browser interroga soltanto le API relative a `/api`. Spring Boot inoltra le richieste al provider e restituisce i campi usati dalla dashboard. Le previsioni vengono aggiornate ogni 15 minuti e gli orari seguono il fuso della città.
+
+### Come il frontend verifica le risposte
+
+Prima di visualizzare i dati, [weather.ts](frontend/src/weather.ts) usa Zod per controllare date e orari ISO locali, percentuali tra 0 e 100, codici meteo interi tra 0 e 99 e valori di `is_day` pari a 0 o 1. Le serie orarie e giornaliere devono avere la stessa lunghezza del rispettivo array `time`. La dashboard richiede almeno 24 fasce dall’ora corrente inclusa e sette giorni. Alba, tramonto, probabilità di precipitazioni e indice UV possono contenere valori nulli.
+
+Se una risposta 200 è incompleta, Aria mostra un avviso. Per gli errori HTTP il frontend verifica il formato `ProblemDetail` e la corrispondenza tra `status` e il codice HTTP. Mostra i messaggi di `errors` quando presenti, altrimenti usa `detail`. Se riceve HTML o un errore non riconosciuto, mostra un messaggio generico. Per le previsioni puoi premere **Riprova**.
 
 ## Sviluppo locale
 
@@ -127,25 +133,34 @@ Espandi una richiesta, seleziona **Try it out**, compila i campi e premi **Execu
 | GET `/api/cities` | `CitySearchRequest` con `name` obbligatorio | Lista di `City` |
 | GET `/api/forecast` | `ForecastRequest` con `latitude` e `longitude` obbligatorie | `Forecast` con `Current`, `Hourly` e `Daily` |
 
-**Modifica per i client** — Ogni campo di `errors` ora contiene un array anche per una sola violazione. Con `/api/forecast?latitude=-10&longitude=-200` si ottiene `{"longitude":["La longitudine minima è -180"]}` dentro `errors`. Con `/api/cities?name=` la lista `errors.name` contiene sia il messaggio sul nome obbligatorio sia quello sulla lunghezza. L’ordine dei messaggi può variare. Consulta la [guida agli errori](docs/gestione-errori.md) per gli esempi completi.
+**Errori di validazione** — Ogni campo di `errors` contiene un array anche per una sola violazione. Con `/api/forecast?latitude=-10&longitude=-200` si ottiene `{"longitude":["La longitudine minima è -180"]}` dentro `errors`. Con `/api/cities?name=` la lista `errors.name` contiene sia il messaggio sul nome obbligatorio sia quello sulla lunghezza. L’ordine dei messaggi può variare. Consulta la [guida agli errori](docs/gestione-errori.md) per gli esempi completi.
 
-I parametri mancanti, non numerici o fuori limite restituiscono 400 in `application/problem+json`. Lo schema Swagger `BadRequestResponse` descrive `errors` come una mappa di array di stringhe. Gli errori 502 e 503 usano `ProblemDetail` con tipo `application/problem+json`. Il test `OpenApiTest` controlla la specifica generata senza contattare il servizio meteo.
+I parametri mancanti, non numerici o fuori limite restituiscono 400 in `application/problem+json`. Lo schema Swagger `BadRequestResponse` descrive `errors` come una mappa di array di stringhe. Gli errori 502 e 503 usano `ProblemDetail` con tipo `application/problem+json`. In Swagger UI espandi **Responses** per vedere gli esempi JSON di 400, 502 e 503 di ciascuna operazione. Il test `OpenApiTest` controlla la specifica generata senza contattare il servizio meteo.
 
 ### Esempi e verifica
 
-- [GET /api/cities?name=Roma](http://localhost:8080/api/cities?name=Roma) restituisce fino a sei risultati. Il nome accetta da 2 a 80 caratteri. Nessun risultato produce una lista vuota.
+- [GET /api/cities?name=Roma](http://localhost:8080/api/cities?name=Roma) restituisce fino a sei risultati. Il nome deve contenere da 2 a 80 caratteri dopo la rimozione degli spazi iniziali e finali. Nessun risultato produce una lista vuota.
 - [GET /api/forecast?latitude=41.89193&longitude=12.51133](http://localhost:8080/api/forecast?latitude=41.89193&longitude=12.51133) restituisce `current`, `hourly` e `daily`. Le temperature sono in °C, il vento in km/h e la pressione in hPa.
 
 ## Gestione centralizzata delle eccezioni
 
-Se i parametri della richiesta non sono validi, Spring restituisce **400 Bad Request** prima di chiamare Open-Meteo. Se invece fallisce la chiamata esterna, [WeatherService](backend/src/main/java/it/aria/meteo/service/WeatherService.java) lascia propagare l’eccezione. Spring la gestisce tramite [ProviderErrors](backend/src/main/java/it/aria/meteo/exception/ProviderErrors.java).
+Per le coordinate, [ForecastRequest](backend/src/main/java/it/aria/meteo/dto/ForecastRequest.java) distingue due fasi. Entrambe possono produrre **400 Bad Request** prima della chiamata a Open-Meteo.
+
+1. Spring associa i parametri a due stringhe. Se una coordinata manca, è vuota o contiene solo spazi, `@NotBlank` blocca la richiesta prima che il controller esegua il metodo. In questa fase vengono segnalati soltanto gli errori di presenza.
+2. Quando entrambe le stringhe superano il primo controllo, il controller chiama `request.coordinates()`. Il metodo raccoglie gli errori di formato e intervallo di entrambe le coordinate in una sola `InvalidCoordinateException`.
+
+[ValidationErrors](backend/src/main/java/it/aria/meteo/exception/ValidationErrors.java) restituisce lo stesso formato JSON in entrambi i casi. La [guida agli errori](docs/gestione-errori.md#3-parametri-sbagliati-su-un-endpoint-esistente) mostra cosa cambia quando si combinano errori diversi.
+
+Se fallisce la chiamata esterna, [WeatherService](backend/src/main/java/it/aria/meteo/service/WeatherService.java) lascia propagare l’eccezione. Spring la gestisce tramite [ProviderErrors](backend/src/main/java/it/aria/meteo/exception/ProviderErrors.java).
 
 L’annotazione `@RestControllerAdvice` rende i gestori disponibili a entrambi gli endpoint. Ogni metodo annotato con `@ExceptionHandler` indica quale eccezione sa gestire. In questo modo la ricerca e le previsioni applicano le stesse regole senza duplicare blocchi `try-catch`.
 
 | Caso | Eccezione | Metodo di `ProviderErrors` | Risposta |
 | --- | --- | --- | --- |
 | Timeout o connessione rifiutata | `ResourceAccessException` | `unreachable()` | 503 Service Unavailable |
-| Errore HTTP del provider, risposta illeggibile o corpo delle previsioni assente | Altre `RestClientException` | `invalidResponse()` | 502 Bad Gateway |
+| Errore HTTP del provider, corpo assente o illeggibile, oppure previsioni prive di `current`, `hourly` o `daily` | Altre `RestClientException` | `invalidResponse()` | 502 Bad Gateway |
+
+Per la ricerca città, un corpo JSON valido senza `results` indica che non ci sono corrispondenze. Aria restituisce **200** con `[]`. Se manca l’intero corpo della risposta del provider, restituisce **502**.
 
 **Perché un timeout produce 503 anche se `ResourceAccessException` estende `RestClientException`?** Spring sceglie il gestore più specifico tra quelli di `ProviderErrors`. Per un timeout di connessione, quindi, chiama `unreachable()`.
 
@@ -183,9 +198,9 @@ Per riprodurre i due casi senza contattare Open-Meteo, esegui `mvn -Dtest=Weathe
 
 | Cartella | Comando | Verifica |
 | --- | --- | --- |
-| `frontend/` | `npm test` | Vitest controlla date, temperature, codici meteo, icone diurne e notturne e gestione della posizione. |
+| `frontend/` | `npm test` | Vitest controlla date, temperature, codici meteo, icone, posizione, [schemi Zod ed errori HTTP](frontend/src/weatherApi.test.ts). |
 | `frontend/` | `npm run build` | TypeScript controlla i tipi e Vite genera i file statici. |
-| `backend/` | `mvn test` | JUnit, MockMvc e Mockito verificano gli endpoint e lo schema OpenAPI. |
+| `backend/` | `mvn test` | JUnit verifica le API e gli errori. MockMvc e Mockito simulano i guasti, MockRestServiceServer controlla le richieste a Open-Meteo e OpenApiTest verifica Swagger. |
 | `backend/` | `mvn clean package` | Esegue i test e crea il JAR in `target/`. |
 
 ### Icone meteo Aria

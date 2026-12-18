@@ -2,7 +2,7 @@
 
 Apri [`/pippo`](https://ariameteo.it/pippo) e [`/api/pippo`](https://ariameteo.it/api/pippo) in due schede. Entrambe le richieste restituiscono **404**. La prima mostra una pagina di Aria, la seconda un documento JSON che spiega quale endpoint manca. La differenza nasce nel metodo `MissingApiEndpoint.notFound()`.
 
-Questa guida descrive le richieste GET che raggiungono Spring Boot. Per riprodurre gli esempi usa una build che includa le PR [#6](https://github.com/miketester10/meteo-app/pull/6) e [#7](https://github.com/miketester10/meteo-app/pull/7). I link pubblici dipendono dalla versione installata sul server.
+La guida segue le GET gestite da Spring Boot. Per provare gli esempi con il codice locale avvia il backend e sostituisci `https://ariameteo.it` con `http://localhost:8080`. I link pubblici dipendono dalla versione installata sul server.
 
 ## 1. Cosa guardare in una risposta HTTP
 
@@ -77,27 +77,39 @@ Le pagine sostituiscono la Whitelabel Error Page nei casi HTML gestiti da questa
 
 ## 3. Parametri sbagliati su un endpoint esistente
 
-Con `GET /api/forecast?latitude=&longitude=` Spring trova il metodo in [WeatherController.java](../backend/src/main/java/it/aria/meteo/controller/WeatherController.java). Il problema emerge **prima che venga eseguito il corpo del metodo**.
+Per `GET /api/forecast`, Spring associa la query a [ForecastRequest](../backend/src/main/java/it/aria/meteo/dto/ForecastRequest.java). La presenza dei valori viene verificata prima di entrare nel metodo di [WeatherController](../backend/src/main/java/it/aria/meteo/controller/WeatherController.java). Il formato e gli intervalli vengono controllati quando il controller chiama `request.coordinates()`.
 
 ```mermaid
 flowchart TD
-    A["GET /api/forecast"] --> B["Spring individua il metodo"]
-    B --> C["Associa i parametri a ForecastRequest e converte i valori"]
-    C --> D{"Conversione e validazione riuscite?"}
-    D -->|No| E["MethodArgumentNotValidException"]
-    E --> F["ValidationErrors · 400 JSON con errors"]
-    D -->|Sì| G["Il controller chiama WeatherService"]
-    G --> H{"Esito della chiamata a Open-Meteo"}
-    H -->|Successo| I["200 · dati meteo"]
-    H -->|Irraggiungibile| J["ProviderErrors · 503 JSON"]
-    H -->|Altro errore RestClientException| K["ProviderErrors · 502 JSON"]
+    A["GET /api/forecast"] --> B["Spring associa latitude e longitude come stringhe"]
+    B --> C{"Entrambe superano @NotBlank?"}
+    C -->|No| D["MethodArgumentNotValidException"]
+    D --> E["ValidationErrors · 400 JSON con errors"]
+    C -->|Sì| F["Il controller chiama request.coordinates()"]
+    F --> G{"Entrambi i numeri sono finiti e nei limiti?"}
+    G -->|No| H["InvalidCoordinateException"]
+    H --> E
+    G -->|Sì| I["WeatherService.forecast()"]
+    I -->|Successo| J["200 · dati meteo"]
+    I -->|Errore di rete| K["ProviderErrors · 503 JSON"]
+    I -->|Altra RestClientException| L["ProviderErrors · 502 JSON"]
 ```
 
-Nel parametro `@Valid @ParameterObject @ModelAttribute ForecastRequest request` ogni annotazione ha un compito.
+### Fase 1 · Presenza dei parametri
 
-- `@ModelAttribute` associa i parametri della query ai campi del DTO. Per esempio converte `"12"` in un `Double`.
-- `@Valid` attiva i vincoli del DTO. [ForecastRequest](../backend/src/main/java/it/aria/meteo/dto/ForecastRequest.java) usa `Double` per distinguere una coordinata assente da zero. Le coordinate sono obbligatorie e gli estremi sono inclusi.
-- `@ParameterObject` serve a springdoc per documentare i singoli parametri in Swagger.
+- `@ModelAttribute` associa i valori della query ai campi `String` del record. Il testo rimane disponibile per il controllo del formato.
+- `@Valid` attiva `@NotBlank` su entrambi i campi. Un valore assente, vuoto o composto solo da spazi impedisce l’esecuzione del metodo del controller.
+- `@ParameterObject` espone i due parametri in Swagger.
+
+### Fase 2 · Conversione e intervalli
+
+Quando entrambi i campi sono presenti e non vuoti, `coordinates()` chiama `parseOrCollect()` per ciascuno.
+
+1. `Double.parseDouble()` converte il testo e rifiuta valori come `ciao` e `1 2`.
+2. `Double.isFinite()` esclude `NaN` e le infinità, che il parser accetta.
+3. Il metodo `parse()` verifica gli estremi inclusi, da −90 a 90 per la latitudine e da −180 a 180 per la longitudine.
+
+Se un controllo fallisce, `parseOrCollect()` registra il messaggio e permette di verificare anche l’altro campo. Al termine, `coordinates()` lancia una sola [InvalidCoordinateException](../backend/src/main/java/it/aria/meteo/exception/InvalidCoordinateException.java) se ci sono errori. Altrimenti restituisce un record `Coordinates` con i due valori `double`.
 
 [ValidationErrors.java](../backend/src/main/java/it/aria/meteo/exception/ValidationErrors.java) usa `@RestControllerAdvice(assignableTypes = WeatherController.class)`. Qui Spring conosce già il controller e può scegliere l'handler in base a quel tipo. Per `/api/pippo` manca proprio questa informazione.
 
@@ -114,7 +126,7 @@ for (var error : ex.getBindingResult().getFieldErrors()) {
 }
 ```
 
-Ogni chiave identifica un campo. Se `latitude=ciao` non si converte in numero, l'handler evita di esporre i dettagli Java. Se invece il numero è valido ma fuori intervallo, usa il messaggio del vincolo.
+Questo ciclo gestisce gli errori della prima fase. Per la seconda, `ValidationErrors.invalidCoordinate()` usa la mappa già raccolta nell’eccezione. In entrambi i casi ogni chiave identifica un campo e ogni valore è un array di messaggi.
 
 In [CitySearchRequest](../backend/src/main/java/it/aria/meteo/dto/CitySearchRequest.java) un nome vuoto viola sia `@NotBlank` sia `@Size`. Alla prima violazione `computeIfAbsent` crea una lista per `name`. Alla seconda recupera la stessa lista. Ogni `add` conserva un messaggio, senza sovrascrivere il precedente. L'ordine delle violazioni può cambiare.
 
@@ -186,6 +198,25 @@ Con `/api/forecast` senza parametri si ottengono gli stessi due errori. Negli es
 
 Per `latitude=-10&longitude=-200`, la latitudine è compresa tra −90 e 90. Solo la longitudine è fuori dall'intervallo da −180 a 180.
 
+### Due coordinate errate nella stessa richiesta
+
+Con `GET /api/forecast?latitude=ciao&longitude=-200` entrambe le stringhe superano `@NotBlank`. Il controllo numerico segnala entrambi gli errori nella stessa risposta **400**.
+
+```json
+{
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Uno o più parametri non sono validi",
+  "instance": "/api/forecast",
+  "errors": {
+    "latitude": ["Inserisci una coordinata numerica valida"],
+    "longitude": ["La longitudine minima è -180"]
+  }
+}
+```
+
+Con `GET /api/forecast?latitude=&longitude=-200` la prima fase segnala solo `errors.latitude`. La latitudine vuota blocca l’esecuzione di `coordinates()`, quindi il limite della longitudine non viene ancora verificato.
+
 ### Errore standard fuori dalle API
 
 `GET /pippo` con `Accept: application/json` restituisce **404** con `Content-Type: application/json`. Il timestamp cambia a ogni richiesta.
@@ -210,6 +241,12 @@ Questo corpo viene dalla gestione standard di Spring Boot. Se preferisci HTML, r
 | `ResourceAccessException` | 503 Service Unavailable | Open-Meteo irraggiungibile |
 | Altra `RestClientException` gestita | 502 Bad Gateway | Risposta di Open-Meteo non valida |
 
+[WeatherService](../backend/src/main/java/it/aria/meteo/service/WeatherService.java) distingue i casi in cui il provider risponde senza dati.
+
+- Un corpo assente nella ricerca o nelle previsioni produce **502**.
+- Una risposta delle previsioni senza una delle sezioni `current`, `hourly` o `daily` produce **502**. Il controllo del servizio riguarda la presenza delle tre sezioni.
+- Una risposta di ricerca valida senza `results` produce **200** con `[]`. La ricerca non ha trovato città.
+
 Questi handler producono JSON anche con `Accept: text/html`. Un'eccezione interna non gestita che arriva a `/error` con richiesta HTML può invece mostrare `5xx.html`. Il prefisso `/api` da solo non garantisce il formato di ogni possibile errore.
 
 ### Perché restituire direttamente `ProblemDetail`
@@ -222,7 +259,7 @@ problem.setProperty("errors", errors);
 return problem;
 ```
 
-`ProblemDetail` descrive il problema. Spring MVC ricava lo stato HTTP da `problem.getStatus()` e seleziona il formato della risposta. Con la configurazione di Aria gli handler producono `application/problem+json` anche nei test con `Accept: text/html`. `ResponseEntity<ProblemDetail>` rimane utile se occorre controllare altri header, per esempio `Retry-After` su un 503. Nei tre handler attuali ripetere lo status e impostare manualmente il formato sarebbe ridondante.
+`ProblemDetail` descrive il problema. Spring MVC ricava lo stato HTTP da `problem.getStatus()` e seleziona il formato della risposta. Con la configurazione di Aria gli handler producono `application/problem+json` anche nei test con `Accept: text/html`. `ResponseEntity<ProblemDetail>` rimane utile se occorre controllare altri header, per esempio `Retry-After` su un 503. Gli handler di Aria restituiscono direttamente il problema. [ProblemDetailCharset](../backend/src/main/java/it/aria/meteo/exception/ProblemDetailCharset.java) esplicita UTF-8 nel Content-Type delle risposte `application/problem+json`.
 
 ## 5. Prova pratica con browser, Postman e curl
 
@@ -293,11 +330,13 @@ Dalla radice del progetto esegui i test del backend con Java 21 e Maven.
 
 ```sh
 cd backend
-mvn -Dtest=ErrorPageTest,MissingApiEndpointTest,WeatherControllerTest test
+mvn test
 ```
 
 - [ErrorPageTest](../backend/src/test/java/it/aria/meteo/ErrorPageTest.java) avvia un server su porta casuale e controlla le pagine HTML per 400, 404 e 500. Le rotte `/test-richiesta` e `/test-guasto` esistono solo nei test.
 - [MissingApiEndpointTest](../backend/src/test/java/it/aria/meteo/MissingApiEndpointTest.java) verifica il 404 API con tre valori di `Accept`.
 - [WeatherControllerTest](../backend/src/test/java/it/aria/meteo/WeatherControllerTest.java) verifica i messaggi di validazione e simula gli errori 502 e 503 del provider. Non occorre interrompere il servizio sul server.
+
+[WeatherServiceTest](../backend/src/test/java/it/aria/meteo/service/WeatherServiceTest.java) simula le risposte del provider, incluse quelle assenti o incomplete. [Utf8ResponseTest](../backend/src/test/java/it/aria/meteo/Utf8ResponseTest.java) controlla la codifica e [OpenApiTest](../backend/src/test/java/it/aria/meteo/OpenApiTest.java) verifica la documentazione generata.
 
 Se in produzione il risultato è diverso, confronta lo stesso URL e lo stesso `Accept` con la build locale. Controlla poi la versione dell'immagine Docker in esecuzione e se la risposta proviene dal proxy o da Spring Boot.

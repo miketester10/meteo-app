@@ -8,8 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// Ricevo le coordinate come testo: convertendole io rifiuto anche "1 2" e "NaN",
-// che Spring altrimenti trasformerebbe in 12.0 o in due errori contraddittori.
+// Manteniamo il testo originale per rifiutare spazi interni ("1 2") e valori
+// non finiti ("NaN") con un solo messaggio per coordinata.
 @Schema(
     description = "Parametri della query GET /api/forecast",
     requiredProperties = { "latitude", "longitude" }
@@ -36,8 +36,8 @@ public record ForecastRequest(
     }
 
     public Coordinates coordinates() {
-        // Controllo entrambi i campi prima di lanciare: così il client riceve
-        // in un solo 400 tutti gli errori, non solo il primo che incontro.
+        // Il controller arriva qui solo se entrambe le stringhe superano @NotBlank.
+        // Raccogliamo insieme gli errori di formato e intervallo delle due coordinate.
         Map<String, List<String>> errors = new LinkedHashMap<>();
         Double latitudeNumber = parseOrCollect(latitude, "latitude", -90, 90,
             "La latitudine minima è -90", "La latitudine massima è 90", errors);
