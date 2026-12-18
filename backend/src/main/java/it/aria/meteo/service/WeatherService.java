@@ -24,7 +24,7 @@ public class WeatherService {
                 .get()
                 .uri(
                         "https://geocoding-api.open-meteo.com/v1/search?name={name}&language=it&count=6",
-                        name.strip())
+                        name)
                 .retrieve()
                 .body(SearchResult.class);
 
