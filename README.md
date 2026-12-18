@@ -87,7 +87,7 @@ Per provare il GPS usa `localhost` sul PC oppure HTTPS con un certificato attend
 
 | Percorso | Responsabilità |
 | --- | --- |
-| [frontend/src](frontend/src) | React, TypeScript, Mantine e Lucide React. Zod verifica le risposte HTTP. |
+| [frontend/src](frontend/src) | React, TypeScript, Mantine e Lucide React. Zod verifica le risposte HTTP. Temperature e codici meteo devono avere un valore per ogni ora o giorno, e `is_day` per ogni ora. |
 | [backend/src/main/java/it/aria/meteo](backend/src/main/java/it/aria/meteo) | Spring Boot 4, validazione dei DTO, chiamate a Open-Meteo e gestione degli errori. |
 | [backend/src/test](backend/src/test) | Test dei controller e verifica del contratto OpenAPI. |
 

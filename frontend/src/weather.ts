@@ -22,6 +22,7 @@ export const rome: City = {
   longitude: 12.51133,
 };
 
+// La dashboard legge le misure obbligatorie allo stesso indice della data.
 const numbers = z.array(z.number()).nonempty();
 
 export const forecast = z.object({
@@ -42,7 +43,9 @@ export const forecast = z.object({
     is_day: numbers,
     weather_code: numbers,
     precipitation_probability: z.array(z.number().nullable()),
-  }),
+  }).refine(({ time, temperature_2m, is_day, weather_code }) =>
+    [temperature_2m, is_day, weather_code].every(values => values.length === time.length),
+  ),
 
   daily: z.object({
     time: z.array(z.string()).nonempty(),
@@ -53,7 +56,9 @@ export const forecast = z.object({
     sunset: z.array(z.string().nullable()),
     precipitation_probability_max: z.array(z.number().nullable()),
     uv_index_max: z.array(z.number().nullable()),
-  }),
+  }).refine(({ time, temperature_2m_min, temperature_2m_max, weather_code }) =>
+    [temperature_2m_min, temperature_2m_max, weather_code].every(values => values.length === time.length),
+  ),
 });
 
 export type Weather = z.infer<typeof forecast>;
