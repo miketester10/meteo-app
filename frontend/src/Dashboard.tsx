@@ -203,7 +203,7 @@ function Hourly({ data, unit }: Props) {
               {now ? "Ora" : hourly.time[i].slice(11)}
               <WeatherIcon
                 code={now ? current.weather_code : hourly.weather_code[i]}
-                day={hourly.is_day[i]}
+                day={now ? current.is_day : hourly.is_day[i]}
               />
               <b>
                 {degrees(
