@@ -36,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 )
 @ApiResponse(
     responseCode = "502",
-    description = "Errore HTTP di Open-Meteo, risposta assente o illeggibile, oppure previsioni incomplete.",
+    description = "Errore HTTP di Open-Meteo, risposta assente o illeggibile, oppure previsioni senza current, hourly o daily.",
     content = @Content(
         mediaType = "application/problem+json",
         schema = @Schema(implementation = ProblemDetail.class)

@@ -145,7 +145,7 @@ L’annotazione `@RestControllerAdvice` rende i gestori disponibili a entrambi g
 | Caso | Eccezione | Metodo di `ProviderErrors` | Risposta |
 | --- | --- | --- | --- |
 | Timeout o connessione rifiutata | `ResourceAccessException` | `unreachable()` | 503 Service Unavailable |
-| Errore HTTP del provider, body assente, risposta illeggibile o previsioni incomplete | Altre `RestClientException` | `invalidResponse()` | 502 Bad Gateway |
+| Errore HTTP del provider, body assente, risposta illeggibile o previsioni senza sezioni obbligatorie | Altre `RestClientException` | `invalidResponse()` | 502 Bad Gateway |
 
 **Perché un timeout produce 503 anche se `ResourceAccessException` estende `RestClientException`?** Spring sceglie il gestore più specifico tra quelli di `ProviderErrors`. Per un timeout di connessione, quindi, chiama `unreachable()`.
 
@@ -183,7 +183,7 @@ Per riprodurre i due casi senza contattare Open-Meteo, esegui `mvn -Dtest=Weathe
 
 | Cartella | Comando | Verifica |
 | --- | --- | --- |
-| `frontend/` | `npm test` | Vitest controlla date, temperature, codici meteo, icone diurne e notturne e gestione della posizione. |
+| `frontend/` | `npm test` | Vitest controlla l’allineamento delle serie orarie e giornaliere in Zod, date, temperature, codici meteo, icone diurne e notturne e gestione della posizione. |
 | `frontend/` | `npm run build` | TypeScript controlla i tipi e Vite genera i file statici. |
 | `backend/` | `mvn test` | JUnit, MockMvc e Mockito verificano gli endpoint e lo schema OpenAPI. |
 | `backend/` | `mvn clean package` | Esegue i test e crea il JAR in `target/`. |

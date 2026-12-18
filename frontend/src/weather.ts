@@ -22,11 +22,18 @@ export const rome: City = {
   longitude: 12.51133,
 };
 
+// La dashboard usa lo stesso indice per data e misure. Una serie più corta mostrerebbe dati mancanti.
+function sameLength(series: { time: string[] } & Record<string, unknown[]>) {
+  return Object.values(series).every(
+    (values) => values.length === series.time.length,
+  );
+}
+
 const numbers = z.array(z.number()).nonempty();
 
 export const forecast = z.object({
   current: z.object({
-    time: z.string(),
+    time: z.string().trim().min(1),
     temperature_2m: z.number(),
     relative_humidity_2m: z.number(),
     apparent_temperature: z.number(),
@@ -36,24 +43,28 @@ export const forecast = z.object({
     surface_pressure: z.number(),
   }),
 
-  hourly: z.object({
-    time: z.array(z.string()).nonempty(),
-    temperature_2m: numbers,
-    is_day: numbers,
-    weather_code: numbers,
-    precipitation_probability: z.array(z.number().nullable()),
-  }),
+  hourly: z
+    .object({
+      time: z.array(z.string().trim().min(1)).nonempty(),
+      temperature_2m: numbers,
+      is_day: numbers,
+      weather_code: numbers,
+      precipitation_probability: z.array(z.number().nullable()),
+    })
+    .refine(sameLength),
 
-  daily: z.object({
-    time: z.array(z.string()).nonempty(),
-    temperature_2m_max: numbers,
-    temperature_2m_min: numbers,
-    weather_code: numbers,
-    sunrise: z.array(z.string().nullable()),
-    sunset: z.array(z.string().nullable()),
-    precipitation_probability_max: z.array(z.number().nullable()),
-    uv_index_max: z.array(z.number().nullable()),
-  }),
+  daily: z
+    .object({
+      time: z.array(z.string().trim().min(1)).nonempty(),
+      temperature_2m_max: numbers,
+      temperature_2m_min: numbers,
+      weather_code: numbers,
+      sunrise: z.array(z.string().nullable()),
+      sunset: z.array(z.string().nullable()),
+      precipitation_probability_max: z.array(z.number().nullable()),
+      uv_index_max: z.array(z.number().nullable()),
+    })
+    .refine(sameLength),
 });
 
 export type Weather = z.infer<typeof forecast>;

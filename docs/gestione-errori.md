@@ -210,7 +210,7 @@ Questo corpo viene dalla gestione standard di Spring Boot. Se preferisci HTML, r
 | `ResourceAccessException` | 503 Service Unavailable | Open-Meteo irraggiungibile |
 | Altra `RestClientException` gestita | 502 Bad Gateway | Risposta di Open-Meteo non valida |
 
-Per le città, un documento JSON senza `results` significa che la ricerca non ha trovato località. Un corpo HTTP assente produce invece 502. Per le previsioni sono obbligatori `current` con un orario, `hourly` e `daily`. Le liste di ogni sezione devono avere la stessa lunghezza della rispettiva lista dei tempi, che deve contenere almeno un elemento. Alba, tramonto, probabilità di precipitazioni e indice UV possono contenere singoli valori nulli. Per riprodurre i casi con risposte simulate esegui `mvn -Dtest=WeatherServiceTest test` da `backend/`.
+Per le città, un JSON senza `results` indica una ricerca senza corrispondenze. Un corpo assente, oppure previsioni senza `current`, `hourly` o `daily`, producono 502. Una risposta 200 con liste disallineate viene invece rifiutata da Zod nel frontend. Ogni serie deve avere tanti elementi quante sono le date della sua sezione. Alba, tramonto, probabilità e UV possono contenere valori nulli. Per verificare esegui `mvn -Dtest=WeatherServiceTest test` da `backend/` e `npm test` da `frontend/`.
 
 Questi handler producono JSON anche con `Accept: text/html`. Un'eccezione interna non gestita che arriva a `/error` con richiesta HTML può invece mostrare `5xx.html`. Il prefisso `/api` da solo non garantisce il formato di ogni possibile errore.
 

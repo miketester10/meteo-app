@@ -6,10 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -73,29 +70,16 @@ class WeatherServiceTest {
         server.verify();
     }
 
-    static Stream<String> incompleteForecasts() {
-        // Con {} mancano tutte le sezioni. Gli altri casi isolano un singolo dato mancante.
-        return Stream.of(
-            "{}",
-            FORECAST.replace("2026-01-01T10:00", ""),
-            FORECAST.replace("[18]", "[]"),
-            FORECAST.replace("[21]", "[21,22]"),
-            FORECAST.replace("[11]", "[null]"),
-            FORECAST.replace("[2]", "null"),
-            FORECAST.replace("[null]", "[]")
-        );
-    }
-
-    @ParameterizedTest
-    @MethodSource("incompleteForecasts")
-    void forecastWithIncompleteProviderResponseThrows(String body) {
+    @Test
+    void forecastWithIncompleteProviderResponseThrows() {
+        // Il provider risponde {}: mancano current, hourly e daily.
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
         var service = new WeatherService(builder.build());
 
         server
             .expect(requestTo(startsWith("https://api.open-meteo.com/v1/forecast?")))
-            .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+            .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
 
         assertThrows(RestClientException.class, () -> service.forecast(41.89, 12.49));
 
