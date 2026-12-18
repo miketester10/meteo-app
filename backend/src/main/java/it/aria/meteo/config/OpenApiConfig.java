@@ -12,6 +12,8 @@ public class OpenApiConfig {
 
     // Spring serializza le estensioni al primo livello del JSON. Swagger altrimenti
     // mostrerebbe anche un campo "properties" che il client non riceve.
+    // Per il 400 il client deve quindi leggere "errors", non "properties.errors".
+    // La modifica riguarda solo lo schema OpenAPI e lascia invariato il JSON.
     @Bean
     OpenApiCustomizer hideProblemDetailProperties() {
         return api -> {
