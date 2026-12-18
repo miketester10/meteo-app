@@ -8,24 +8,26 @@ const codes = [
   80, 81, 82, 85, 86, 95, 96, 99,
 ];
 
-it.each(codes)("mostra un'icona Lucide per il codice %i", (code) => {
+it.each(codes)("mostra un'icona Aria per il codice %i", (code) => {
   for (const day of [0, 1]) {
-    const svg = renderToStaticMarkup(
+    const markup = renderToStaticMarkup(
       <WeatherIcon code={code} day={day} size={42} />,
     );
-    expect(svg).toContain(`aria-label="${condition(code)}"`);
-    expect(svg).toContain("lucide-");
-    expect(svg).not.toMatch(/<animate|<use | opacity="0"/);
+    expect(markup).toContain(`aria-label="${condition(code)}"`);
+    expect(markup).toContain("/assets/meteo/");
+    expect(markup).toContain('width="42"');
   }
 });
 
 it.each([
-  [61, 0, "cloud-moon-rain"],
-  [61, 1, "cloud-rain"],
-  [71, 0, "snowflake"],
-  [85, 1, "cloud-snow"],
-  [95, 0, "cloud-lightning"],
+  [51, 0, "drizzle-night"],
+  [86, 0, "snow-showers-night"],
+  [61, 0, "rain-night"],
+  [61, 1, "rain"],
+  [71, 0, "snow"],
+  [85, 1, "snow-showers"],
+  [95, 0, "storm-night"],
 ] as const)("codice %i con is_day=%i usa %s", (code, day, icon) => {
-  const svg = renderToStaticMarkup(<WeatherIcon code={code} day={day} />);
-  expect(svg).toContain(`lucide-${icon}`);
+  const markup = renderToStaticMarkup(<WeatherIcon code={code} day={day} />);
+  expect(markup).toContain(`/assets/meteo/${icon}.svg`);
 });
