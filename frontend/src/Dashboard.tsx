@@ -21,6 +21,8 @@ import { Landscape } from "./Landscape";
 import { WeatherIcon } from "./WeatherIcon";
 import {
   condition,
+  currentHourIndex,
+  displayedHours,
   dateLabel,
   degrees,
   type City,
@@ -134,9 +136,7 @@ function Rain({ value }: { value: number | null }) {
 
 function Hourly({ data, unit }: Props) {
   const { current, hourly } = data;
-  const start = hourly.time.findIndex(
-    (time) => time.slice(0, 13) === current.time.slice(0, 13),
-  );
+  const start = currentHourIndex(hourly.time, current.time);
   const [observe, rect] = useResizeObserver<HTMLDivElement>();
   const [list, setList] = useState<HTMLDivElement | null>(null);
   const ref = useMergedRef(observe, setList);
@@ -186,11 +186,11 @@ function Hourly({ data, unit }: Props) {
         ref={ref}
         tabIndex={0}
         role="group"
-        aria-label="Prossime 24 ore"
+        aria-label={`Prossime ${displayedHours} ore`}
         onScroll={(event) => setScrollLeft(event.currentTarget.scrollLeft)}
         style={{ "--visible-hours": count } as React.CSSProperties}
       >
-        {Array.from({ length: 24 }, (_, index) => {
+        {Array.from({ length: displayedHours }, (_, index) => {
           const i = start + index;
           const now = i === start;
 

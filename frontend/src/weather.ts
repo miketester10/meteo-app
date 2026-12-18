@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const cities = z.array(
   z.object({
-    id: z.number(),
+    id: z.int().nonnegative(),
     name: z.string().trim().min(1),
     admin1: z.string().nullish(),
     country: z.string().nullish(),
@@ -22,41 +22,86 @@ export const rome: City = {
   longitude: 12.51133,
 };
 
-const numbers = z.array(z.number()).nonempty();
+const percentage = z.int().min(0).max(100);
+const weatherCode = z.int().min(0).max(99);
+const isDay = z.literal([0, 1]);
+const localTime = z.iso.datetime({ local: true, precision: -1 });
+export const displayedHours = 24;
 
-export const forecast = z.object({
-  current: z.object({
-    time: z.string(),
-    temperature_2m: z.number(),
-    relative_humidity_2m: z.number(),
-    apparent_temperature: z.number(),
-    weather_code: z.number(),
-    is_day: z.number(),
-    wind_speed_10m: z.number(),
-    surface_pressure: z.number(),
-  }),
+// La dashboard legge tutte le serie allo stesso indice di time.
+function alignedSeries(series: { time: string[] } & Record<string, unknown[]>) {
+  return Object.values(series).every(
+    (values) => values.length === series.time.length,
+  );
+}
 
-  hourly: z.object({
-    time: z.array(z.string()).nonempty(),
-    temperature_2m: numbers,
-    is_day: numbers,
-    weather_code: numbers,
-    precipitation_probability: z.array(z.number().nullable()),
-  }),
+// L'orario corrente può includere i minuti, mentre le previsioni partono dall'ora intera.
+export function currentHourIndex(times: string[], currentTime: string) {
+  return times.findIndex(
+    (time) => time.slice(0, 13) === currentTime.slice(0, 13),
+  );
+}
 
-  daily: z.object({
-    time: z.array(z.string()).nonempty(),
-    temperature_2m_max: numbers,
-    temperature_2m_min: numbers,
-    weather_code: numbers,
-    sunrise: z.array(z.string().nullable()),
-    sunset: z.array(z.string().nullable()),
-    precipitation_probability_max: z.array(z.number().nullable()),
-    uv_index_max: z.array(z.number().nullable()),
-  }),
-});
+const hourly = z
+  .object({
+    time: z.array(localTime),
+    temperature_2m: z.array(z.number()),
+    is_day: z.array(isDay),
+    weather_code: z.array(weatherCode),
+    precipitation_probability: z.array(percentage.nullable()),
+  })
+  .refine(alignedSeries, "Le serie orarie hanno lunghezze diverse");
+
+const daily = z
+  .object({
+    time: z.array(z.iso.date()).length(7),
+    temperature_2m_max: z.array(z.number()),
+    temperature_2m_min: z.array(z.number()),
+    weather_code: z.array(weatherCode),
+    sunrise: z.array(localTime.nullable()),
+    sunset: z.array(localTime.nullable()),
+    precipitation_probability_max: z.array(percentage.nullable()),
+    uv_index_max: z.array(z.number().nonnegative().nullable()),
+  })
+  .refine(alignedSeries, "Le serie giornaliere hanno lunghezze diverse");
+
+export const forecast = z
+  .object({
+    current: z.object({
+      time: localTime,
+      temperature_2m: z.number(),
+      relative_humidity_2m: percentage,
+      apparent_temperature: z.number(),
+      weather_code: weatherCode,
+      is_day: isDay,
+      wind_speed_10m: z.number().nonnegative(),
+      surface_pressure: z.number(),
+    }),
+    hourly,
+    daily,
+  })
+  .refine(({ current, hourly }) => {
+    const start = currentHourIndex(hourly.time, current.time);
+    return start >= 0 && start + displayedHours <= hourly.time.length;
+  }, "Previsioni insufficienti a partire dall’ora corrente");
 
 export type Weather = z.infer<typeof forecast>;
+
+export const apiError = z.object({
+  type: z.string().optional(),
+  title: z.string(),
+  status: z.int().min(400).max(599),
+  detail: z.string().trim().min(1),
+  instance: z.string(),
+  errors: z.record(z.string(), z.array(z.string())).optional(),
+});
+
+// Mostriamo solo messaggi verificati, mai HTML del proxy o dettagli tecnici di Zod.
+class WeatherError extends Error {}
+
+export function errorMessage(error: unknown, fallback: string) {
+  return error instanceof WeatherError ? error.message : fallback;
+}
 
 export async function getData<T>(
   path: string,
@@ -64,8 +109,23 @@ export async function getData<T>(
   signal: AbortSignal,
 ) {
   const response = await fetch("/api/" + path, { signal });
-  if (!response.ok) throw new Error("Dati non disponibili");
-  return schema.parse(await response.json());
+  const body: unknown = await response.json().catch(() => undefined);
+
+  if (!response.ok) {
+    const problem = apiError.safeParse(body);
+    if (!problem.success || problem.data.status !== response.status) {
+      throw new Error("Risposta di errore non riconosciuta");
+    }
+
+    const messages = Object.values(problem.data.errors ?? {}).flat();
+    throw new WeatherError(messages.join(" · ") || problem.data.detail);
+  }
+
+  const result = schema.safeParse(body);
+  if (!result.success) {
+    throw new WeatherError("Dati incompleti o non validi. Riprova tra poco.");
+  }
+  return result.data;
 }
 
 export function degrees(value: number, unit: string) {

@@ -11,6 +11,7 @@ import { Star, MapPin, CloudSun, ChevronDown, Sun, Moon } from "lucide-react";
 import { loadLastCity, saveLastCity, locate } from "./location";
 import {
   cities,
+  errorMessage,
   forecast,
   getData,
   rome,
@@ -58,7 +59,7 @@ export function App() {
   const [favorites, setFavorites] = useState(loadFavorites);
   const [unit, setUnit] = useState("°C");
   const [data, setData] = useState<Weather>();
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string>();
   const [reload, setReload] = useState(0);
   const saved = favorites.some((item) => item.id === city?.id);
 
@@ -108,7 +109,7 @@ export function App() {
 
     const controller = new AbortController();
     setData(undefined);
-    setError(false);
+    setError(undefined);
 
     getData(
       "forecast?latitude=" + city.latitude + "&longitude=" + city.longitude,
@@ -116,8 +117,15 @@ export function App() {
       controller.signal,
     )
       .then(setData)
-      .catch(() => {
-        if (!controller.signal.aborted) setError(true);
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(
+            errorMessage(
+              cause,
+              "Previsioni non disponibili per " + city.name + ".",
+            ),
+          );
+        }
       });
 
     const timer = setTimeout(() => setReload((value) => value + 1), 900000);
@@ -192,7 +200,7 @@ export function App() {
           </div>
         ) : error ? (
           <div className="message" role="alert">
-            Previsioni non disponibili per {city.name}.
+            {error}
             <Button onClick={() => setReload(reload + 1)}>Riprova</Button>
           </div>
         ) : data ? (

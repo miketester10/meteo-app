@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Combobox, TextInput, useCombobox, Loader } from "@mantine/core";
 import { Search, MapPin } from "lucide-react";
-import { cities, getData, type City } from "./weather";
+import { cities, errorMessage, getData, type City } from "./weather";
 
 export function CitySearch({ select }: { select: (city: City) => void }) {
   const box = useCombobox({ onDropdownClose: () => box.resetSelectedOption() });
@@ -25,8 +25,10 @@ export function CitySearch({ select }: { select: (city: City) => void }) {
           setResults(data);
           setStatus(data.length ? "" : "Nessuna città trovata");
         })
-        .catch(() => {
-          if (!controller.signal.aborted) setStatus("Ricerca non disponibile");
+        .catch((cause: unknown) => {
+          if (!controller.signal.aborted) {
+            setStatus(errorMessage(cause, "Ricerca non disponibile"));
+          }
         });
     }, 300);
 
