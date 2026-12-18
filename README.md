@@ -129,6 +129,8 @@ Espandi una richiesta, seleziona **Try it out**, compila i campi e premi **Execu
 
 **Modifica per i client** — Ogni campo di `errors` ora contiene un array anche per una sola violazione. Con `/api/forecast?latitude=-10&longitude=-200` si ottiene `{"longitude":["La longitudine minima è -180"]}` dentro `errors`. Con `/api/cities?name=` la lista `errors.name` contiene sia il messaggio sul nome obbligatorio sia quello sulla lunghezza. L’ordine dei messaggi può variare. Consulta la [guida agli errori](docs/gestione-errori.md) per gli esempi completi.
 
+Per `/api/forecast` usa numeri decimali con il punto, senza spazi interni, esponenti o suffissi. Gli spazi esterni vengono rimossi. Gli estremi ±90 e ±180 sono inclusi. Con `?latitude=91&longitude=-181` la stessa risposta 400 contiene sia `errors.latitude` sia `errors.longitude`.
+
 I parametri mancanti, non numerici o fuori limite restituiscono 400 in `application/problem+json`. Lo schema Swagger `BadRequestResponse` descrive `errors` come una mappa di array di stringhe. Gli errori 502 e 503 usano `ProblemDetail` con tipo `application/problem+json`. Il test `OpenApiTest` controlla la specifica generata senza contattare il servizio meteo.
 
 ### Esempi e verifica

@@ -13,6 +13,8 @@ import it.aria.meteo.exception.ValidationErrors;
 import it.aria.meteo.service.WeatherService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.client.ResourceAccessException;
@@ -100,6 +102,44 @@ class WeatherControllerTest {
             .andExpect(jsonPath("$.errors.longitude")
                 .value(contains("Inserisci una coordinata numerica valida")));
         verifyNoInteractions(service);
+    }
+
+    @Test
+    void reportsBothInvalidCoordinates() throws Exception {
+        mvc.perform(get("/api/forecast?latitude=91&longitude=-181"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.latitude").value(contains("La latitudine massima è 90")))
+            .andExpect(jsonPath("$.errors.longitude").value(contains("La longitudine minima è -180")));
+        mvc.perform(get("/api/forecast?latitude=NaN&longitude="))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.latitude").value(contains("Inserisci una coordinata numerica valida")))
+            .andExpect(jsonPath("$.errors.longitude").value(contains("La longitudine è obbligatoria")));
+        mvc.perform(get("/api/forecast?latitude=&longitude=200"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.latitude").value(contains("La latitudine è obbligatoria")))
+            .andExpect(jsonPath("$.errors.longitude").value(contains("La longitudine massima è 180")));
+        verifyNoInteractions(service);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"abc", "NaN", "Infinity", "1d", "0x1p2", "1e2", "1 2", "1,2"})
+    void rejectsNonDecimalCoordinatesTogether(String value) throws Exception {
+        mvc.perform(get("/api/forecast").param("latitude", value).param("longitude", value))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.latitude").value(contains("Inserisci una coordinata numerica valida")))
+            .andExpect(jsonPath("$.errors.longitude").value(contains("Inserisci una coordinata numerica valida")));
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void acceptsBoundariesAndTrimsDecimalCoordinates() throws Exception {
+        mvc.perform(get("/api/forecast?latitude=90&longitude=-180")).andExpect(status().isOk());
+        mvc.perform(get("/api/forecast").param("latitude", " -90 ").param("longitude", "180"))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/forecast?latitude=0&longitude=12.5")).andExpect(status().isOk());
+        verify(service).forecast(90, -180);
+        verify(service).forecast(-90, 180);
+        verify(service).forecast(0, 12.5);
     }
 
     @Test

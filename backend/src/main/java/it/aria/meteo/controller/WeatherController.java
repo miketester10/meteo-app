@@ -17,7 +17,10 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ProblemDetail;
+import org.springframework.validation.Validator;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -54,6 +57,12 @@ public class WeatherController {
 
     private final WeatherService weatherService;
 
+    // Aggiungiamo i controlli numerici a @Valid solo per le previsioni.
+    @InitBinder("forecastRequest")
+    void forecastBinder(WebDataBinder binder) {
+        binder.addValidators(Validator.forType(ForecastRequest.class, ForecastRequest::validate));
+    }
+
     @GetMapping("/cities")
     @Operation(
         summary = "Cerca città per nome",
@@ -74,7 +83,7 @@ public class WeatherController {
     @GetMapping("/forecast")
     @Operation(
         summary = "Ottieni le previsioni per coordinate",
-        description = "Passa i campi di ForecastRequest nella query. Data e ora seguono il fuso locale delle coordinate."
+        description = "Usa coordinate decimali senza esponenti. Un 400 riporta tutti i campi non validi. Data e ora seguono il fuso locale delle coordinate."
     )
     @ApiResponse(
         responseCode = "200",
@@ -85,6 +94,8 @@ public class WeatherController {
         )
     )
     public Forecast forecast(@Valid @ParameterObject @ModelAttribute ForecastRequest request) {
-        return weatherService.forecast(request.latitudeValue(), request.longitudeValue());
+        return weatherService.forecast(
+            Double.parseDouble(request.latitude()), Double.parseDouble(request.longitude())
+        );
     }
 }

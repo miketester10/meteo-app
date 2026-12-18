@@ -82,8 +82,8 @@ Con `GET /api/forecast?latitude=&longitude=` Spring trova il metodo in [WeatherC
 ```mermaid
 flowchart TD
     A["GET /api/forecast"] --> B["Spring individua il metodo"]
-    B --> C["Associa i parametri a ForecastRequest e converte i valori"]
-    C --> D{"Conversione e validazione riuscite?"}
+    B --> C["Associa le stringhe a ForecastRequest"]
+    C --> D{"Entrambe le coordinate sono valide?"}
     D -->|No| E["MethodArgumentNotValidException"]
     E --> F["ValidationErrors · 400 JSON con errors"]
     D -->|Sì| G["Il controller chiama WeatherService"]
@@ -95,8 +95,8 @@ flowchart TD
 
 Nel parametro `@Valid @ParameterObject @ModelAttribute ForecastRequest request` ogni annotazione ha un compito.
 
-- `@ModelAttribute` associa i parametri della query ai campi del DTO. Per esempio converte `"12"` in un `Double`.
-- `@Valid` attiva i vincoli del DTO. [ForecastRequest](../backend/src/main/java/it/aria/meteo/dto/ForecastRequest.java) usa `Double` per distinguere una coordinata assente da zero. Le coordinate sono obbligatorie e gli estremi sono inclusi.
+- `@ModelAttribute` associa i valori della query alle due stringhe di [ForecastRequest](../backend/src/main/java/it/aria/meteo/dto/ForecastRequest.java). Il costruttore rimuove gli spazi esterni e conserva quelli interni per poterli rifiutare.
+- `@Valid` attiva `@NotBlank` per i campi obbligatori. Con `@InitBinder("forecastRequest")` il controller aggiunge il controllo del formato e dei limiti. Ogni chiamata a `errors.rejectValue` registra un errore sul campo e permette di verificare anche l’altro. Il controller converte i valori in `double` solo dopo la validazione.
 - `@ParameterObject` serve a springdoc per documentare i singoli parametri in Swagger.
 
 [ValidationErrors.java](../backend/src/main/java/it/aria/meteo/exception/ValidationErrors.java) usa `@RestControllerAdvice(assignableTypes = WeatherController.class)`. Qui Spring conosce già il controller e può scegliere l'handler in base a quel tipo. Per `/api/pippo` manca proprio questa informazione.
@@ -114,7 +114,7 @@ for (var error : ex.getBindingResult().getFieldErrors()) {
 }
 ```
 
-Ogni chiave identifica un campo. Se `latitude=ciao` non si converte in numero, l'handler evita di esporre i dettagli Java. Se invece il numero è valido ma fuori intervallo, usa il messaggio del vincolo.
+Ogni chiave identifica un campo. Per `latitude=ciao` il validatore registra il messaggio sul formato numerico. Per `latitude=91` registra il messaggio sul limite massimo.
 
 In [CitySearchRequest](../backend/src/main/java/it/aria/meteo/dto/CitySearchRequest.java) un nome vuoto viola sia `@NotBlank` sia `@Size`. Alla prima violazione `computeIfAbsent` crea una lista per `name`. Alla seconda recupera la stessa lista. Ogni `add` conserva un messaggio, senza sovrascrivere il precedente. L'ordine delle violazioni può cambiare.
 
@@ -157,6 +157,19 @@ In [CitySearchRequest](../backend/src/main/java/it/aria/meteo/dto/CitySearchRequ
 ```
 
 Con `GET /api/cities` il parametro assente vale `null`. Solo `@NotBlank` fallisce e l'array contiene un messaggio.
+
+### Due coordinate non valide
+
+Con `GET /api/forecast?latitude=91&longitude=-181` lo stato è 400 e la proprietà `errors` contiene entrambi i campi.
+
+```json
+{
+  "latitude": ["La latitudine massima è 90"],
+  "longitude": ["La longitudine minima è -180"]
+}
+```
+
+Con `?latitude=NaN&longitude=` la latitudine riceve il messaggio sul formato e la longitudine quello sul campo obbligatorio. Sono ammessi segno e punto decimale. Spazi interni, virgole, esponenti, suffissi e numeri esadecimali sono rifiutati. I limiti sono inclusivi. Per verificarlo esegui `mvn -Dtest=WeatherControllerTest,OpenApiTest test` da `backend/` e consulta i parametri in Swagger UI.
 
 ### Coordinate vuote
 
