@@ -17,6 +17,8 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ProblemDetail;
+import org.springframework.validation.BindException;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -74,7 +76,7 @@ public class WeatherController {
     @GetMapping("/forecast")
     @Operation(
         summary = "Ottieni le previsioni per coordinate",
-        description = "Passa i campi di ForecastRequest nella query. Data e ora seguono il fuso locale delle coordinate."
+        description = "Usa coordinate decimali senza esponenti. Un 400 riporta tutti i campi non validi. Data e ora seguono il fuso locale delle coordinate."
     )
     @ApiResponse(
         responseCode = "200",
@@ -84,7 +86,15 @@ public class WeatherController {
             schema = @Schema(implementation = Forecast.class)
         )
     )
-    public Forecast forecast(@Valid @ParameterObject @ModelAttribute ForecastRequest request) {
-        return weatherService.forecast(request.latitudeValue(), request.longitudeValue());
+    public Forecast forecast(
+        @Valid @ParameterObject @ModelAttribute ForecastRequest request, BindingResult errors
+    ) throws BindException {
+        // BindingResult raccoglie sia i campi mancanti sia gli errori di formato e intervallo.
+        request.validate(errors);
+        if (errors.hasErrors()) throw new BindException(errors);
+
+        return weatherService.forecast(
+            Double.parseDouble(request.latitude()), Double.parseDouble(request.longitude())
+        );
     }
 }

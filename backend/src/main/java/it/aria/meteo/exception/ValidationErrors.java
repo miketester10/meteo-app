@@ -7,15 +7,15 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice(assignableTypes = WeatherController.class)
 public class ValidationErrors {
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ProblemDetail invalidParameters(MethodArgumentNotValidException ex) {
+    @ExceptionHandler(BindException.class)
+    public ProblemDetail invalidParameters(BindException ex) {
         Map<String, List<String>> errors = new HashMap<>();
         for (var error : ex.getBindingResult().getFieldErrors()) {
             // Gli errori di conversione possono contenere il valore inviato e dettagli Java.
@@ -27,20 +27,11 @@ public class ValidationErrors {
             errors.computeIfAbsent(error.getField(), field -> new ArrayList<>()).add(message);
         }
 
+        // Stesso formato per tutti gli errori di validazione: un array per campo.
         var problem = ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST, "Uno o più parametri non sono validi"
         );
         problem.setProperty("errors", errors);
-        return problem;
-    }
-
-    @ExceptionHandler(InvalidCoordinateException.class)
-    public ProblemDetail invalidCoordinate(InvalidCoordinateException ex) {
-        // Stesso formato degli altri errori di validazione: errors con un array per campo.
-        var problem = ProblemDetail.forStatusAndDetail(
-            HttpStatus.BAD_REQUEST, "Uno o più parametri non sono validi"
-        );
-        problem.setProperty("errors", Map.of(ex.getField(), List.of(ex.getMessage())));
         return problem;
     }
 }

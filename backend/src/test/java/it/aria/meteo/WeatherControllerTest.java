@@ -103,6 +103,30 @@ class WeatherControllerTest {
     }
 
     @Test
+    void reportsEveryInvalidCoordinateBeforeCallingProvider() throws Exception {
+        mvc.perform(get("/api/forecast?latitude=91&longitude=-181"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.latitude").value(contains("La latitudine massima è 90")))
+            .andExpect(jsonPath("$.errors.longitude").value(contains("La longitudine minima è -180")));
+        mvc.perform(get("/api/forecast?latitude=NaN&longitude="))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.latitude").value(contains("Inserisci una coordinata numerica valida")))
+            .andExpect(jsonPath("$.errors.longitude").value(contains("La longitudine è obbligatoria")));
+        mvc.perform(get("/api/forecast?latitude=1d&longitude=0x1p2"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.latitude").isArray())
+            .andExpect(jsonPath("$.errors.longitude").isArray());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void acceptsBoundariesAndOuterSpaces() throws Exception {
+        mvc.perform(get("/api/forecast").param("latitude", " 90 ").param("longitude", "-180"))
+            .andExpect(status().isOk());
+        verify(service).forecast(90, -180);
+    }
+
+    @Test
     void reportsAllCityNameViolationsWithoutAssumingTheirOrder() throws Exception {
         String required = "Il nome della città è obbligatorio";
         String length = "Il nome deve contenere da 2 a 80 caratteri";

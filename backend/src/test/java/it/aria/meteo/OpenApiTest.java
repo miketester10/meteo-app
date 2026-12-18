@@ -2,6 +2,7 @@ package it.aria.meteo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import it.aria.meteo.dto.ForecastRequest;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,9 @@ class OpenApiTest {
                 ? List.of("name") : List.of("latitude", "longitude");
             var parameterNames = new ArrayList<String>();
             for (var parameter : parameters) {
+                if (endpoint.equals("/api/forecast")) {
+                    assertThat(parameter.at("/schema/pattern").asString()).isEqualTo(ForecastRequest.DECIMAL);
+                }
                 parameterNames.add(parameter.path("name").asString());
                 assertThat(parameter.path("in").asString()).isEqualTo("query");
                 assertThat(parameter.path("required").asBoolean()).isTrue();
