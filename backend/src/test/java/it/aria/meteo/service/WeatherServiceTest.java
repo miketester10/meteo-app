@@ -43,12 +43,25 @@ class WeatherServiceTest {
                 )
             )
             .andExpect(queryParam("timezone", "auto"))
-            .andRespond(
-                withSuccess(
-                    "{\"current\":{},\"hourly\":{},\"daily\":{}}",
-                    MediaType.APPLICATION_JSON
-                )
-            );
+            // Dati fittizi: Jackson richiede anche i campi numerici di current.
+            .andRespond(withSuccess("""
+                {
+                  "current": {
+                    "time":"2026-01-01T10:00", "temperature_2m":18, "relative_humidity_2m":60,
+                    "apparent_temperature":17, "is_day":1, "weather_code":2,
+                    "wind_speed_10m":9, "surface_pressure":1010
+                  },
+                  "hourly": {
+                    "time":["2026-01-01T10:00"], "temperature_2m":[18], "weather_code":[2],
+                    "is_day":[1], "precipitation_probability":[10]
+                  },
+                  "daily": {
+                    "time":["2026-01-01"], "weather_code":[2], "temperature_2m_max":[21],
+                    "temperature_2m_min":[11], "sunrise":["2026-01-01T06:00"],
+                    "sunset":["2026-01-01T20:00"], "precipitation_probability_max":[10], "uv_index_max":[5]
+                  }
+                }
+                """, MediaType.APPLICATION_JSON));
 
         service.forecast(-33.86, 151.21);
 
