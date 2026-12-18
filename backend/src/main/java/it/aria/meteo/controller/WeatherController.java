@@ -85,6 +85,7 @@ public class WeatherController {
         )
     )
     public Forecast forecast(@Valid @ParameterObject @ModelAttribute ForecastRequest request) {
-        return weatherService.forecast(request.latitudeValue(), request.longitudeValue());
+        var coordinates = request.coordinates();
+        return weatherService.forecast(coordinates.latitude(), coordinates.longitude());
     }
 }

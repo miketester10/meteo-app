@@ -103,6 +103,32 @@ class WeatherControllerTest {
     }
 
     @Test
+    void reportsLatitudeAndLongitudeErrorsTogether() throws Exception {
+        // Entrambe sbagliate: il 400 deve contenerle tutte e due, non solo la prima.
+        mvc.perform(get("/api/forecast?latitude=abc&longitude=xyz"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.latitude")
+                .value(contains("Inserisci una coordinata numerica valida")))
+            .andExpect(jsonPath("$.errors.longitude")
+                .value(contains("Inserisci una coordinata numerica valida")));
+        mvc.perform(get("/api/forecast?latitude=91&longitude=-200"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.latitude")
+                .value(contains("La latitudine massima è 90")))
+            .andExpect(jsonPath("$.errors.longitude")
+                .value(contains("La longitudine minima è -180")));
+        // Anche spazio interno e NaN insieme: parseDouble rifiuta il primo,
+        // isFinite ferma il secondo, ed entrambi finiscono nella risposta.
+        mvc.perform(get("/api/forecast").param("latitude", "1 2").param("longitude", "NaN"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.latitude")
+                .value(contains("Inserisci una coordinata numerica valida")))
+            .andExpect(jsonPath("$.errors.longitude")
+                .value(contains("Inserisci una coordinata numerica valida")));
+        verifyNoInteractions(service);
+    }
+
+    @Test
     void reportsAllCityNameViolationsWithoutAssumingTheirOrder() throws Exception {
         String required = "Il nome della città è obbligatorio";
         String length = "Il nome deve contenere da 2 a 80 caratteri";

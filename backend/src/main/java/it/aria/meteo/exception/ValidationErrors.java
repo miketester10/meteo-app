@@ -40,7 +40,7 @@ public class ValidationErrors {
         var problem = ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST, "Uno o più parametri non sono validi"
         );
-        problem.setProperty("errors", Map.of(ex.getField(), List.of(ex.getMessage())));
+        problem.setProperty("errors", ex.getErrors());
         return problem;
     }
 }
