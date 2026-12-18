@@ -145,7 +145,7 @@ L’annotazione `@RestControllerAdvice` rende i gestori disponibili a entrambi g
 | Caso | Eccezione | Metodo di `ProviderErrors` | Risposta |
 | --- | --- | --- | --- |
 | Timeout o connessione rifiutata | `ResourceAccessException` | `unreachable()` | 503 Service Unavailable |
-| Errore HTTP del provider, risposta illeggibile o corpo delle previsioni assente | Altre `RestClientException` | `invalidResponse()` | 502 Bad Gateway |
+| Errore HTTP del provider, body assente, risposta illeggibile o previsioni incomplete | Altre `RestClientException` | `invalidResponse()` | 502 Bad Gateway |
 
 **Perché un timeout produce 503 anche se `ResourceAccessException` estende `RestClientException`?** Spring sceglie il gestore più specifico tra quelli di `ProviderErrors`. Per un timeout di connessione, quindi, chiama `unreachable()`.
 
