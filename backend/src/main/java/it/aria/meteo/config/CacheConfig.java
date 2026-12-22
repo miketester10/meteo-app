@@ -1,15 +1,16 @@
 package it.aria.meteo.config;
 
+import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicBoolean;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cache.caffeine.CaffeineCache;
 import org.springframework.cache.support.SimpleCacheManager;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -54,7 +55,7 @@ public class CacheConfig {
     @Slf4j
     static class LoggingCache extends CaffeineCache {
 
-        LoggingCache(String name, com.github.benmanes.caffeine.cache.Cache<Object, Object> cache) {
+        LoggingCache(String name, Cache<Object, Object> cache) {
             super(name, cache);
         }
 
