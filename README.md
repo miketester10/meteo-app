@@ -99,6 +99,10 @@ Prima di visualizzare i dati, [weather.ts](frontend/src/weather.ts) usa Zod per 
 
 Se una risposta 200 è incompleta, Aria mostra un avviso. Per gli errori HTTP il frontend verifica il formato `ProblemDetail` e la corrispondenza tra `status` e il codice HTTP. Mostra i messaggi di `errors` quando presenti, altrimenti usa `detail`. Se riceve HTML o un errore non riconosciuto, mostra un messaggio generico. Per le previsioni puoi premere **Riprova**.
 
+### Cache in memoria
+
+Il backend tiene in RAM, con Caffeine, le risposte di Open-Meteo: previsioni per cella di circa un chilometro (coordinate arrotondate a due decimali) per 10 minuti e ricerche città normalizzate per 24 ore. Utenti vicini condividono la stessa risposta senza chiamare di nuovo il provider. La cache vive nel processo e si svuota al riavvio: con una sola istanza non serve Redis. Gli errori del provider non vengono cachati.
+
 ## Sviluppo locale
 
 Per lavorare con il ricaricamento automatico del frontend apri due terminali nella radice del progetto. Arresta prima l’eventuale JAR in esecuzione sulla porta 8080.
