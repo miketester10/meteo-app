@@ -93,7 +93,7 @@ public class WeatherService {
     }
 
     // Chiave di cache sulla cella arrotondata: utenti vicini, stessa scheda.
-    static String forecastKey(double latitude, double longitude) {
+    public static String forecastKey(double latitude, double longitude) {
         return roundToTwoDecimals(latitude) + ":" + roundToTwoDecimals(longitude);
     }
 
@@ -101,7 +101,7 @@ public class WeatherService {
     // sono la stessa ricerca e devono condividere la stessa scheda.
     // Locale.ROOT usa regole di minuscolo neutre, indipendenti dalla lingua
     // del server su cui gira l'app.
-    static String cityKey(String name) {
+    public static String cityKey(String name) {
         return name.trim().toLowerCase(Locale.ROOT);
     }
 
