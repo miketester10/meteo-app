@@ -58,10 +58,21 @@ public class CacheConfig {
             super(name, cache);
         }
 
+        /**
+         * Con sync = true Spring non chiama subito il metodo annotato con
+         * @Cacheable: lo impacchetta in valueLoader e lo passa qui insieme
+         * alla chiave. Se la cache ha già la voce, super.get la restituisce
+         * senza eseguire il pacchetto e il provider non viene chiamato.
+         * Se la voce manca, super.get esegue il pacchetto, salva il
+         * risultato e lo restituisce.
+         *
+         * <p>La bandierina loaded distingue i due casi: si alza solo se il
+         * pacchetto viene eseguito, cioè in caso di miss. È un
+         * AtomicBoolean perché la lambda non può modificare una variabile
+         * locale, ma può modificare lo stato interno di un oggetto.</p>
+         */
         @Override
         public <T> T get(Object key, Callable<T> valueLoader) {
-            // Con sync = true Spring passa qui il metodo da eseguire solo
-            // in caso di miss: se il loader parte, la cache non aveva la voce.
             var loaded = new AtomicBoolean(false);
             T value = super.get(key, () -> {
                 loaded.set(true);
