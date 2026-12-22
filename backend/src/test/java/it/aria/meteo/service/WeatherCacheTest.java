@@ -51,8 +51,11 @@ class WeatherCacheTest {
 
     @Test
     void nearbyCoordinatesShareOneForecastCall() {
-        // Una sola risposta preparata: se la seconda chiamata raggiungesse
-        // il provider, il mock non avrebbe risposte e il test fallirebbe.
+        // Prepariamo una sola risposta attesa: il finto provider si aspetta
+        // di essere chiamato una sola volta e quell'unica risposta viene
+        // consumata dalla prima forecast. Alla seconda, o interviene la
+        // cache e il provider non viene chiamato, oppure il provider viene
+        // chiamato senza risposte preparate e il test fallisce.
         SERVER.expect(requestTo(Matchers.startsWith("https://api.open-meteo.com/v1/forecast?")))
                 .andRespond(withSuccess(forecastJson(), MediaType.APPLICATION_JSON));
 
@@ -65,6 +68,9 @@ class WeatherCacheTest {
 
     @Test
     void normalizedCitySearchSharesOneCall() {
+        // Stesso meccanismo del test sopra: una sola risposta attesa,
+        // consumata dalla prima ricerca. Alla seconda, o interviene la
+        // cache oppure il test fallisce.
         SERVER.expect(requestTo(Matchers.startsWith("https://geocoding-api.open-meteo.com/v1/search?")))
                 .andRespond(withSuccess(
                         """
