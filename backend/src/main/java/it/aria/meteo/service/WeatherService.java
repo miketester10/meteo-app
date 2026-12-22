@@ -6,7 +6,9 @@ import it.aria.meteo.dto.Forecast;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -21,6 +23,15 @@ public class WeatherService {
     private record SearchResult(List<City> results) {
     }
 
+    // sync = true: con la cache vuota, una sola richiesta chiama il provider
+    // e le altre aspettano la sua risposta invece di partire tutte insieme.
+    // Le eccezioni non vengono cachate: se il provider è giù, la richiesta
+    // successiva riprova davvero.
+    @Cacheable(
+        value = "cities",
+        key = "T(it.aria.meteo.service.WeatherService).cityKey(#name)",
+        sync = true
+    )
     public List<City> search(String name) {
         var response = weatherClient
                 .get()
@@ -39,6 +50,11 @@ public class WeatherService {
         return response.results() == null ? List.of() : response.results();
     }
 
+    @Cacheable(
+        value = "forecast",
+        key = "T(it.aria.meteo.service.WeatherService).forecastKey(#latitude, #longitude)",
+        sync = true
+    )
     public Forecast forecast(double latitude, double longitude) {
         // Arrotondiamo nel backend, non solo nel frontend: così la posizione
         // esatta non esce dal server nemmeno se un client manda coordinate
@@ -76,6 +92,19 @@ public class WeatherService {
         return response;
     }
 
+    // Chiave di cache sulla cella arrotondata: utenti vicini, stessa scheda.
+    static String forecastKey(double latitude, double longitude) {
+        return roundToTwoDecimals(latitude) + ":" + roundToTwoDecimals(longitude);
+    }
+
+    // Chiave di cache sulla ricerca normalizzata: " Roma ", "roma" e "ROMA"
+    // sono la stessa ricerca e devono condividere la stessa scheda.
+    // Locale.ROOT usa regole di minuscolo neutre, indipendenti dalla lingua
+    // del server su cui gira l'app.
+    static String cityKey(String name) {
+        return name.trim().toLowerCase(Locale.ROOT);
+    }
+
     /**
      * Arrotonda una coordinata a due decimali, cioè a circa un chilometro
      * di precisione: per il meteo è più che sufficiente, perché i modelli
@@ -87,7 +116,7 @@ public class WeatherService {
      * La stessa cella arrotondata farà anche da chiave per la cache, in modo
      * che utenti vicini condividano la stessa risposta.</p>
      */
-    private double roundToTwoDecimals(double value) {
+    private static double roundToTwoDecimals(double value) {
         // BigDecimal.valueOf evita gli errori binari di new BigDecimal(double):
         // setScale tiene due decimali e arrotonda per eccesso da metà in su,
         // per esempio 41.895 diventa 41.90 e 41.89193 diventa 41.89.
