@@ -3,6 +3,8 @@ package it.aria.meteo.service;
 import it.aria.meteo.constants.OpenMeteoFields;
 import it.aria.meteo.dto.City;
 import it.aria.meteo.dto.Forecast;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -38,11 +40,17 @@ public class WeatherService {
     }
 
     public Forecast forecast(double latitude, double longitude) {
+        // Arrotondiamo nel backend, non solo nel frontend: così la posizione
+        // esatta non esce dal server nemmeno se un client manda coordinate
+        // precise aggirando l'interfaccia.
+        double roundedLatitude = roundToTwoDecimals(latitude);
+        double roundedLongitude = roundToTwoDecimals(longitude);
+
         // Con timezone=auto le date sono locali alla città, anche per chi consulta
         // dall'estero.
         var uri = UriComponentsBuilder.fromUriString("https://api.open-meteo.com/v1/forecast")
-                .queryParam("latitude", latitude)
-                .queryParam("longitude", longitude)
+                .queryParam("latitude", roundedLatitude)
+                .queryParam("longitude", roundedLongitude)
                 .queryParam("current", OpenMeteoFields.CURRENT)
                 .queryParam("hourly", OpenMeteoFields.HOURLY)
                 .queryParam("daily", OpenMeteoFields.DAILY)
@@ -66,5 +74,25 @@ public class WeatherService {
         }
 
         return response;
+    }
+
+    /**
+     * Arrotonda una coordinata a due decimali, cioè a circa un chilometro
+     * di precisione: per il meteo è più che sufficiente, perché i modelli
+     * di Open-Meteo lavorano su griglie di chilometri e non sul singolo metro.
+     *
+     * <p>L'arrotondamento avviene qui, nel backend, e non solo nel frontend:
+     * così la posizione esatta dell'utente non esce mai dal nostro server,
+     * nemmeno se un client manda coordinate precise aggirando l'interfaccia.
+     * La stessa cella arrotondata farà anche da chiave per la cache, in modo
+     * che utenti vicini condividano la stessa risposta.</p>
+     */
+    private double roundToTwoDecimals(double value) {
+        // BigDecimal.valueOf evita gli errori binari di new BigDecimal(double):
+        // setScale tiene due decimali e arrotonda per eccesso da metà in su,
+        // per esempio 41.895 diventa 41.90 e 41.89193 diventa 41.89.
+        return BigDecimal.valueOf(value)
+                .setScale(2, RoundingMode.HALF_UP)
+                .doubleValue();
     }
 }

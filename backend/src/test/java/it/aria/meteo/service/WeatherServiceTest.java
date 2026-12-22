@@ -73,6 +73,31 @@ class WeatherServiceTest {
     }
 
     @Test
+    void roundsCoordinatesBeforeCallingOpenMeteo() {
+        // Coordinate precise in ingresso: a Open-Meteo devono arrivare solo
+        // due decimali, così la posizione esatta non esce dal backend.
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var service = new WeatherService(builder.build());
+
+        server
+            .expect(requestTo(startsWith("https://api.open-meteo.com/v1/forecast?")))
+            .andExpect(method(HttpMethod.GET))
+            .andExpect(queryParam("latitude", "41.89"))
+            .andExpect(queryParam("longitude", "12.51"))
+            .andRespond(
+                withSuccess(
+                    "{\"current\": {}, \"hourly\": {}, \"daily\": {}}",
+                    MediaType.APPLICATION_JSON
+                )
+            );
+
+        service.forecast(41.89193, 12.51133);
+
+        server.verify();
+    }
+
+    @Test
     void forecastWithIncompleteProviderResponseThrows() {
         // Il provider risponde {}: mancano current, hourly e daily.
         var builder = RestClient.builder();
