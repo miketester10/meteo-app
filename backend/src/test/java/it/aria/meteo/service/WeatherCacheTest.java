@@ -57,7 +57,10 @@ class WeatherCacheTest {
         // cache e il provider non viene chiamato, oppure il provider viene
         // chiamato senza risposte preparate e il test fallisce.
         SERVER.expect(requestTo(Matchers.startsWith("https://api.open-meteo.com/v1/forecast?")))
-                .andRespond(withSuccess(forecastJson(), MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess(
+                        WeatherTestData.FORECAST_JSON,
+                        MediaType.APPLICATION_JSON
+                ));
 
         var first = service.forecast(41.89193, 12.51133);
         var second = service.forecast(41.89400, 12.51400);
@@ -73,16 +76,7 @@ class WeatherCacheTest {
         // cache oppure il test fallisce.
         SERVER.expect(requestTo(Matchers.startsWith("https://geocoding-api.open-meteo.com/v1/search?")))
                 .andRespond(withSuccess(
-                        """
-                        {"results": [{
-                          "id": 3169070,
-                          "name": "Roma",
-                          "admin1": "Lazio",
-                          "country": "Italia",
-                          "latitude": 41.89193,
-                          "longitude": 12.51133
-                        }]}
-                        """,
+                        WeatherTestData.ROME_SEARCH_JSON,
                         MediaType.APPLICATION_JSON
                 ));
 
@@ -93,23 +87,4 @@ class WeatherCacheTest {
         SERVER.verify();
     }
 
-    private String forecastJson() {
-        // Current ha campi primitivi: il JSON deve contenerli tutti.
-        return """
-                {
-                  "current": {
-                    "time": "2026-01-01T12:00",
-                    "temperature_2m": 12.5,
-                    "relative_humidity_2m": 60,
-                    "apparent_temperature": 11.0,
-                    "is_day": 1,
-                    "weather_code": 0,
-                    "wind_speed_10m": 8.5,
-                    "surface_pressure": 1013.0
-                  },
-                  "hourly": {},
-                  "daily": {}
-                }
-                """;
-    }
 }
