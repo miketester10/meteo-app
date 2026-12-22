@@ -87,7 +87,24 @@ class WeatherServiceTest {
             .andExpect(queryParam("longitude", "12.51"))
             .andRespond(
                 withSuccess(
-                    "{\"current\": {}, \"hourly\": {}, \"daily\": {}}",
+                    // Come nel test sopra: Current ha campi primitivi, quindi il
+                    // JSON simulato deve contenerli tutti, non basta {}.
+                    """
+                    {
+                      "current": {
+                        "time": "2026-01-01T12:00",
+                        "temperature_2m": 12.5,
+                        "relative_humidity_2m": 60,
+                        "apparent_temperature": 11.0,
+                        "is_day": 1,
+                        "weather_code": 0,
+                        "wind_speed_10m": 8.5,
+                        "surface_pressure": 1013.0
+                      },
+                      "hourly": {},
+                      "daily": {}
+                    }
+                    """,
                     MediaType.APPLICATION_JSON
                 )
             );
