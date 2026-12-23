@@ -29,15 +29,19 @@ public class WeatherService {
     // successiva riprova davvero.
     @Cacheable(
         value = "cities",
-        key = "T(it.aria.meteo.service.WeatherService).cityKey(#name)",
+        key = "T(it.aria.meteo.service.WeatherService).normalizeCityName(#name)",
         sync = true
     )
     public List<City> search(String name) {
+        // Stesso nome normalizzato per chiave cache e provider:
+        // " Roma ", "roma" e "ROMA" sono la stessa ricerca.
+        String normalizedName = normalizeCityName(name);
+
         var response = weatherClient
                 .get()
                 .uri(
                         "https://geocoding-api.open-meteo.com/v1/search?name={name}&language=it&count=6",
-                        name)
+                        normalizedName)
                 .retrieve()
                 .body(SearchResult.class);
 
@@ -97,12 +101,12 @@ public class WeatherService {
         return roundToTwoDecimals(latitude) + ":" + roundToTwoDecimals(longitude);
     }
 
-    // Chiave di cache sulla ricerca normalizzata: " Roma ", "roma" e "ROMA"
-    // sono la stessa ricerca e devono condividere la stessa scheda.
-    // Locale.ROOT usa regole di minuscolo neutre, indipendenti dalla lingua
-    // del server su cui gira l'app.
-    public static String cityKey(String name) {
-        return name.trim().toLowerCase(Locale.ROOT);
+    // Normalizzazione unica per chiave cache e chiamata provider:
+    // " Roma ", "roma" e "ROMA" sono la stessa ricerca e devono
+    // condividere la stessa scheda. Locale.ROOT usa regole di minuscolo
+    // neutre, indipendenti dalla lingua del server su cui gira l'app.
+    public static String normalizeCityName(String name) {
+        return name.strip().toLowerCase(Locale.ROOT);
     }
 
     /**
