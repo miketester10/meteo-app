@@ -3,7 +3,7 @@ package it.aria.meteo.exception;
 import it.aria.meteo.controller.WeatherController;
 import it.aria.meteo.dto.ValidationProblemDetail;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -15,7 +15,9 @@ public class ValidationErrors {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ValidationProblemDetail invalidParameters(MethodArgumentNotValidException ex) {
-        Map<String, List<String>> errors = new HashMap<>();
+        // LinkedHashMap mantiene l'ordine di inserimento dei campi: il JSON
+        // di errore resta stabile tra richieste e ambienti diversi.
+        Map<String, List<String>> errors = new LinkedHashMap<>();
         for (var error : ex.getBindingResult().getFieldErrors()) {
             // Gli errori di conversione possono contenere il valore inviato e dettagli Java.
             String message = error.isBindingFailure()
