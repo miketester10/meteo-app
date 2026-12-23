@@ -73,15 +73,18 @@ class WeatherCacheTest {
     void normalizedCitySearchSharesOneCall() {
         // Stesso meccanismo del test sopra: una sola risposta attesa,
         // consumata dalla prima ricerca. Alla seconda, o interviene la
-        // cache oppure il test fallisce.
-        SERVER.expect(requestTo(Matchers.startsWith("https://geocoding-api.open-meteo.com/v1/search?")))
+        // cache oppure il test fallisce. L'URL atteso verifica anche che
+        // il provider riceva il nome già normalizzato: " ROMA " diventa
+        // name=roma, non il valore originale con spazi e maiuscole.
+        SERVER.expect(requestTo(
+                        "https://geocoding-api.open-meteo.com/v1/search?name=roma&language=it&count=6"))
                 .andRespond(withSuccess(
                         WeatherTestData.ROME_SEARCH_JSON,
                         MediaType.APPLICATION_JSON
                 ));
 
-        var first = service.search("Roma");
-        var second = service.search(" roma ");
+        var first = service.search(" ROMA ");
+        var second = service.search("roma");
 
         assertEquals(first, second);
         SERVER.verify();
