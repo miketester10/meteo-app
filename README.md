@@ -164,13 +164,13 @@ L’annotazione `@RestControllerAdvice` rende i gestori disponibili a entrambi g
 | Timeout o connessione rifiutata | `ResourceAccessException` | `unreachable()` | 503 Service Unavailable |
 | Open-Meteo risponde 429 | `RestClientResponseException` con status 429 | `providerHttpError()` | 429 Too Many Requests |
 | Open-Meteo risponde con un altro 4xx/5xx | `RestClientResponseException` | `providerHttpError()` | 502 Bad Gateway |
-| Corpo assente o illeggibile, oppure previsioni prive di `current`, `hourly` o `daily` | `RestClientException` senza status HTTP | `invalidResponse()` | 502 Bad Gateway |
+| Corpo assente o illeggibile, previsioni incomplete oppure città Geocoding incomplete | `RestClientException` senza status HTTP | `invalidResponse()` | 502 Bad Gateway |
 
 Per gli errori 429, 502 e 503, `/api/cities` e `/api/forecast` restituiscono lo stesso `detail` a parità di stato HTTP. Il messaggio originale dell’eccezione resta nei log del backend con l’intero stack trace.
 
 **Perché un 429 del provider arriva al client?** `RestClientResponseException` è una sottoclasse di `RestClientException`: Spring sceglie l’handler più specifico tra quelli di `ProviderErrors`. Il 429 di Open-Meteo è il limite di richieste del provider meteo, non un limite interno di Aria; il client deve riprovare più tardi.
 
-Per la ricerca città, un corpo JSON valido senza `results` indica che non ci sono corrispondenze. Aria restituisce **200** con `[]`. Se manca l’intero corpo della risposta del provider, restituisce **502**.
+Le risposte del provider vengono validate con le annotazioni Jakarta Bean Validation dichiarate su `Forecast` e `City` prima di essere restituite o cachate. Per la ricerca città, un corpo JSON valido senza `results`, oppure con `results: []`, indica che non ci sono corrispondenze: Aria restituisce **200** con `[]`. Una città presente ma incompleta, per esempio `results: [{}]`, produce invece **502**. Se manca l’intero corpo della risposta del provider, restituisce **502**.
 
 **Perché un timeout produce 503 anche se `ResourceAccessException` estende `RestClientException`?** Spring sceglie il gestore più specifico tra quelli di `ProviderErrors`. Per un timeout di connessione, quindi, chiama `unreachable()`.
 

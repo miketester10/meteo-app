@@ -249,8 +249,8 @@ Questo corpo viene dalla gestione standard di Spring Boot. Se preferisci HTML, r
 [WeatherService](../backend/src/main/java/it/aria/meteo/service/WeatherService.java) distingue i casi in cui il provider risponde senza dati.
 
 - Un corpo assente nella ricerca o nelle previsioni produce **502**.
-- Una risposta delle previsioni senza una delle sezioni `current`, `hourly` o `daily` produce **502**. Il controllo del servizio riguarda la presenza delle tre sezioni.
-- Una risposta di ricerca valida senza `results` produce **200** con `[]`. La ricerca non ha trovato città.
+- Una risposta delle previsioni incompleta produce **502**. Le annotazioni Jakarta Bean Validation su `Forecast` richiedono le sezioni `current`, `hourly` e `daily`, i campi essenziali e le serie non vuote.
+- Una risposta di ricerca valida senza `results`, oppure con `results: []`, produce **200** con `[]`: la ricerca non ha trovato città. Se invece `results` contiene una città incompleta, per esempio `[{}]`, le annotazioni su `City` fanno produrre **502**.
 
 Questi handler producono JSON anche con `Accept: text/html`. Un'eccezione interna non gestita che arriva a `/error` con richiesta HTML può invece mostrare `5xx.html`. Il prefisso `/api` da solo non garantisce il formato di ogni possibile errore.
 
