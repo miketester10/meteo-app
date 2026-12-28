@@ -38,7 +38,7 @@ class WeatherControllerTest {
 
     @Test
     void returnsMatchingCities() throws Exception {
-        var city = new City(1, "Città di prova", null, "Italia", 45, 10);
+        var city = new City(1L, "Città di prova", null, "Italia", 45.0, 10.0);
         when(service.search("prova")).thenReturn(List.of(city));
 
         mvc.perform(get("/api/cities").param("name", "prova"))
@@ -49,7 +49,7 @@ class WeatherControllerTest {
 
     @Test
     void stripsCityNameBeforeValidationAndSearch() throws Exception {
-        var city = new City(1, "Roma", null, "Italia", 41.89, 12.49);
+        var city = new City(1L, "Roma", null, "Italia", 41.89, 12.49);
         when(service.search("Roma")).thenReturn(List.of(city));
 
         mvc.perform(get("/api/cities").param("name", " Roma "))
