@@ -6,6 +6,7 @@ import it.aria.meteo.dto.Forecast;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import jakarta.validation.Validator;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
@@ -19,6 +20,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class WeatherService {
 
     private final RestClient weatherClient;
+    private final Validator validator;
 
     private record SearchResult(List<City> results) {
     }
@@ -85,11 +87,10 @@ public class WeatherService {
             throw new RestClientException("Risposta da Open-Meteo mancante");
         }
 
-        // Body presente ma incompleto: meglio un 502 qui che un 200 con null
-        // che rompe il frontend.
-        if (response.current() == null
-                || response.hourly() == null
-                || response.daily() == null) {
+        // @Valid nel controller valida la richiesta, non la risposta del
+        // provider: qui applichiamo le annotazioni di Forecast prima di
+        // restituire o cachare dati incompleti.
+        if (!validator.validate(response).isEmpty()) {
             throw new RestClientException("Previsioni incomplete");
         }
 

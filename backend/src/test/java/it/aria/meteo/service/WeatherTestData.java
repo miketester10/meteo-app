@@ -4,7 +4,8 @@ package it.aria.meteo.service;
 // Stanno qui una volta sola, invece di essere ricopiati in ogni test.
 final class WeatherTestData {
 
-    // Current ha campi primitivi: il JSON deve contenerli tutti.
+    // Risposta completa minima: una sola ora e un solo giorno bastano per
+    // verificare il contratto del backend senza copiare 24 ore di dati.
     static final String FORECAST_JSON = """
             {
               "current": {
@@ -17,8 +18,23 @@ final class WeatherTestData {
                 "wind_speed_10m": 8.5,
                 "surface_pressure": 1013.0
               },
-              "hourly": {},
-              "daily": {}
+              "hourly": {
+                "time": ["2026-01-01T12:00"],
+                "temperature_2m": [12.5],
+                "weather_code": [0],
+                "is_day": [1],
+                "precipitation_probability": [10]
+              },
+              "daily": {
+                "time": ["2026-01-01"],
+                "weather_code": [0],
+                "temperature_2m_max": [15.0],
+                "temperature_2m_min": [5.0],
+                "sunrise": ["2026-01-01T07:30"],
+                "sunset": ["2026-01-01T17:00"],
+                "precipitation_probability_max": [10],
+                "uv_index_max": [2.0]
+              }
             }
             """;
 

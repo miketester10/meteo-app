@@ -7,7 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -16,12 +20,15 @@ import org.springframework.web.client.RestClientException;
 
 class WeatherServiceTest {
 
+    private static final Validator VALIDATOR =
+            Validation.buildDefaultValidatorFactory().getValidator();
+
     @Test
     void sendsForecastFieldsAndCoordinatesToOpenMeteo() {
         // Intercettiamo la richiesta HTTP per verificare l'URI senza dipendere dalla rete.
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
-        var service = new WeatherService(builder.build());
+        var service = new WeatherService(builder.build(), VALIDATOR);
 
         server
             .expect(requestTo(startsWith("https://api.open-meteo.com/v1/forecast?")))
@@ -62,7 +69,7 @@ class WeatherServiceTest {
         // due decimali, così la posizione esatta non esce dal backend.
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
-        var service = new WeatherService(builder.build());
+        var service = new WeatherService(builder.build(), VALIDATOR);
 
         server
             .expect(requestTo(startsWith("https://api.open-meteo.com/v1/forecast?")))
@@ -86,11 +93,75 @@ class WeatherServiceTest {
         // Il provider risponde {}: mancano current, hourly e daily.
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
-        var service = new WeatherService(builder.build());
+        var service = new WeatherService(builder.build(), VALIDATOR);
 
         server
             .expect(requestTo(startsWith("https://api.open-meteo.com/v1/forecast?")))
             .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+
+        var exception = assertThrows(
+            RestClientException.class, () -> service.forecast(41.89, 12.49)
+        );
+        assertEquals("Previsioni incomplete", exception.getMessage());
+
+        server.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        // current presente ma vuoto: i campi numerici assenti non sono zeri validi.
+        """
+        {"current": {}, "hourly": {}, "daily": {}}
+        """,
+        // hourly presente ma vuoto: le serie interne sono null.
+        """
+        {
+          "current": {
+            "time": "2026-01-01T12:00",
+            "temperature_2m": 12.5,
+            "relative_humidity_2m": 60,
+            "apparent_temperature": 11.0,
+            "is_day": 1,
+            "weather_code": 0,
+            "wind_speed_10m": 8.5,
+            "surface_pressure": 1013.0
+          },
+          "hourly": {},
+          "daily": {}
+        }
+        """,
+        // daily presente ma vuoto, con current e hourly completi.
+        """
+        {
+          "current": {
+            "time": "2026-01-01T12:00",
+            "temperature_2m": 12.5,
+            "relative_humidity_2m": 60,
+            "apparent_temperature": 11.0,
+            "is_day": 1,
+            "weather_code": 0,
+            "wind_speed_10m": 8.5,
+            "surface_pressure": 1013.0
+          },
+          "hourly": {
+            "time": ["2026-01-01T12:00"],
+            "temperature_2m": [12.5],
+            "weather_code": [0],
+            "is_day": [1],
+            "precipitation_probability": [10]
+          },
+          "daily": {}
+        }
+        """
+    })
+    void forecastWithIncompleteSectionsThrows(String providerResponse) {
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var service = new WeatherService(builder.build(), VALIDATOR);
+
+        server
+            .expect(requestTo(startsWith("https://api.open-meteo.com/v1/forecast?")))
+            .andRespond(withSuccess(providerResponse, MediaType.APPLICATION_JSON));
 
         var exception = assertThrows(
             RestClientException.class, () -> service.forecast(41.89, 12.49)
@@ -105,7 +176,7 @@ class WeatherServiceTest {
         // Body completamente assente: guasto del provider, non previsioni incomplete.
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
-        var service = new WeatherService(builder.build());
+        var service = new WeatherService(builder.build(), VALIDATOR);
 
         server
             .expect(requestTo(startsWith("https://api.open-meteo.com/v1/forecast?")))
@@ -124,7 +195,7 @@ class WeatherServiceTest {
         // Body completamente assente: guasto del provider, non lista vuota.
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
-        var service = new WeatherService(builder.build());
+        var service = new WeatherService(builder.build(), VALIDATOR);
 
         server
             .expect(requestTo(startsWith("https://geocoding-api.open-meteo.com/v1/search?")))
@@ -143,7 +214,7 @@ class WeatherServiceTest {
         // JSON valido senza results: nessuna città trovata, risposta legittima.
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
-        var service = new WeatherService(builder.build());
+        var service = new WeatherService(builder.build(), VALIDATOR);
 
         server
             .expect(requestTo(startsWith("https://geocoding-api.open-meteo.com/v1/search?")))
