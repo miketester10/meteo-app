@@ -85,15 +85,114 @@ public class WeatherService {
             throw new RestClientException("Risposta da Open-Meteo mancante");
         }
 
-        // Body presente ma incompleto: meglio un 502 qui che un 200 con null
-        // che rompe il frontend.
+        // Il contratto è del backend: restituiamo 200 solo con una previsione
+        // completa. Se il provider manda dati incompleti, l'eccezione diventa
+        // un 502 e la risposta malformata non entra in cache.
+        validateForecast(response);
+
+        return response;
+    }
+
+    private void validateForecast(Forecast response) {
         if (response.current() == null
                 || response.hourly() == null
                 || response.daily() == null) {
-            throw new RestClientException("Previsioni incomplete");
+            throw incompleteForecast();
         }
 
-        return response;
+        validateCurrent(response.current());
+        validateHourly(response.hourly());
+        validateDaily(response.daily());
+    }
+
+    private void validateCurrent(Forecast.Current current) {
+        if (current.time() == null
+                || current.time().isBlank()
+                || current.temperature_2m() == null
+                || current.relative_humidity_2m() == null
+                || current.apparent_temperature() == null
+                || current.is_day() == null
+                || current.weather_code() == null
+                || current.wind_speed_10m() == null
+                || current.surface_pressure() == null) {
+            throw incompleteForecast();
+        }
+
+        if (!Double.isFinite(current.temperature_2m())
+                || !Double.isFinite(current.apparent_temperature())
+                || !Double.isFinite(current.wind_speed_10m())
+                || !Double.isFinite(current.surface_pressure())
+                || current.relative_humidity_2m() < 0
+                || current.relative_humidity_2m() > 100
+                || (current.is_day() != 0 && current.is_day() != 1)
+                || current.weather_code() < 0
+                || current.weather_code() > 99
+                || current.wind_speed_10m() < 0
+                || current.surface_pressure() <= 0) {
+            throw incompleteForecast();
+        }
+    }
+
+    private void validateHourly(Forecast.Hourly hourly) {
+        int hours = requireSeries(hourly.time(), true);
+        requireSameSize(hours, hourly.temperature_2m(), true);
+        requireSameSize(hours, hourly.weather_code(), true);
+        requireSameSize(hours, hourly.is_day(), true);
+        // La probabilità di precipitazioni può legittimamente essere null
+        // per alcune ore: la serie deve esserci, i singoli valori no.
+        requireSameSize(hours, hourly.precipitation_probability(), false);
+
+        if (hourly.time().stream().anyMatch(time -> time.isBlank())
+                || hourly.temperature_2m().stream().anyMatch(value -> !Double.isFinite(value))
+                || hourly.weather_code().stream().anyMatch(code -> code < 0 || code > 99)
+                || hourly.is_day().stream().anyMatch(value -> value != 0 && value != 1)
+                || hourly.precipitation_probability().stream()
+                        .anyMatch(value -> value != null && (value < 0 || value > 100))) {
+            throw incompleteForecast();
+        }
+    }
+
+    private void validateDaily(Forecast.Daily daily) {
+        int days = requireSeries(daily.time(), true);
+        requireSameSize(days, daily.weather_code(), true);
+        requireSameSize(days, daily.temperature_2m_max(), true);
+        requireSameSize(days, daily.temperature_2m_min(), true);
+        // Alba, tramonto, probabilità e UV possono mancare per singoli
+        // giorni, ma le serie devono comunque essere presenti e allineate.
+        requireSameSize(days, daily.sunrise(), false);
+        requireSameSize(days, daily.sunset(), false);
+        requireSameSize(days, daily.precipitation_probability_max(), false);
+        requireSameSize(days, daily.uv_index_max(), false);
+
+        if (daily.time().stream().anyMatch(date -> date.isBlank())
+                || daily.weather_code().stream().anyMatch(code -> code < 0 || code > 99)
+                || daily.temperature_2m_max().stream().anyMatch(value -> !Double.isFinite(value))
+                || daily.temperature_2m_min().stream().anyMatch(value -> !Double.isFinite(value))
+                || daily.precipitation_probability_max().stream()
+                        .anyMatch(value -> value != null && (value < 0 || value > 100))
+                || daily.uv_index_max().stream()
+                        .anyMatch(value -> value != null && (!Double.isFinite(value) || value < 0))) {
+            throw incompleteForecast();
+        }
+    }
+
+    private int requireSeries(List<?> values, boolean requiredValues) {
+        if (values == null
+                || values.isEmpty()
+                || (requiredValues && values.stream().anyMatch(value -> value == null))) {
+            throw incompleteForecast();
+        }
+        return values.size();
+    }
+
+    private void requireSameSize(int expectedSize, List<?> values, boolean requiredValues) {
+        if (requireSeries(values, requiredValues) != expectedSize) {
+            throw incompleteForecast();
+        }
+    }
+
+    private RestClientException incompleteForecast() {
+        return new RestClientException("Previsioni incomplete");
     }
 
     // Chiave di cache sulla cella arrotondata: utenti vicini, stessa scheda.
