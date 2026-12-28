@@ -5,8 +5,10 @@ import it.aria.meteo.dto.City;
 import it.aria.meteo.dto.Forecast;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.List;
+import jakarta.validation.Valid;
 import jakarta.validation.Validator;
+import jakarta.validation.constraints.NotNull;
+import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
@@ -22,7 +24,7 @@ public class WeatherService {
     private final RestClient weatherClient;
     private final Validator validator;
 
-    private record SearchResult(List<City> results) {
+    private record SearchResult(List<@Valid @NotNull City> results) {
     }
 
     // sync = true: con la cache vuota, una sola richiesta chiama il provider
@@ -53,6 +55,12 @@ public class WeatherService {
         }
 
         // Geocoding omette results quando non trova località: lista vuota valida.
+        // Se results c'è, ogni città deve rispettare le annotazioni di City;
+        // altrimenti la risposta incompleta non viene restituita né cachata.
+        if (!validator.validate(response).isEmpty()) {
+            throw new RestClientException("Risultati Geocoding incompleti");
+        }
+
         return response.results() == null ? List.of() : response.results();
     }
 

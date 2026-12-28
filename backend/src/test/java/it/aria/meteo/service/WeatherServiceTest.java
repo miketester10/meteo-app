@@ -210,6 +210,28 @@ class WeatherServiceTest {
     }
 
     @Test
+    void searchWithIncompleteCityThrows() {
+        // Una città vuota non è un risultato valido: id, nome e coordinate
+        // assenti non devono diventare 0/null in una risposta 200 cachata.
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var service = new WeatherService(builder.build(), VALIDATOR);
+
+        server
+            .expect(requestTo(startsWith("https://geocoding-api.open-meteo.com/v1/search?")))
+            .andRespond(withSuccess(
+                "{\"results\": [{}]}", MediaType.APPLICATION_JSON
+            ));
+
+        var exception = assertThrows(
+            RestClientException.class, () -> service.search("Roma")
+        );
+        assertEquals("Risultati Geocoding incompleti", exception.getMessage());
+
+        server.verify();
+    }
+
+    @Test
     void searchWithoutResultsReturnsEmptyList() {
         // JSON valido senza results: nessuna città trovata, risposta legittima.
         var builder = RestClient.builder();

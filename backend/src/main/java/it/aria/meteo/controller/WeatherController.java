@@ -76,7 +76,7 @@ public class WeatherController {
     )
     @ApiResponse(
         responseCode = "502",
-        description = "Errore HTTP del provider diverso da 429 o risposta assente o illeggibile. Se manca solo results, la ricerca restituisce 200 e una lista vuota.",
+        description = "Errore HTTP del provider diverso da 429 o risposta assente, illeggibile o con città incomplete. Se manca solo results, la ricerca restituisce 200 e una lista vuota.",
         content = @Content(
             mediaType = "application/problem+json",
             schema = @Schema(implementation = ProblemDetail.class),
