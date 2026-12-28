@@ -24,6 +24,8 @@ public class WeatherService {
     private final RestClient weatherClient;
     private final Validator validator;
 
+    // results può mancare o essere vuoto: significa "nessuna città trovata".
+    // @NotNull e @Valid riguardano le singole città, se la lista ne contiene.
     private record SearchResult(List<@Valid @NotNull City> results) {
     }
 
