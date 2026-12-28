@@ -28,6 +28,7 @@ class OpenApiTest {
             assertThat(operation.path("responses").propertyNames()).containsExactlyInAnyOrder(
                 "200",
                 "400",
+                "429",
                 "502",
                 "503"
             );

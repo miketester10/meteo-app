@@ -139,7 +139,7 @@ Espandi una richiesta, seleziona **Try it out**, compila i campi e premi **Execu
 
 **Errori di validazione** — Ogni campo di `errors` contiene un array anche per una sola violazione. Con `/api/forecast?latitude=-10&longitude=-200` si ottiene `{"longitude":["La longitudine minima è -180"]}` dentro `errors`. Con `/api/cities?name=` la lista `errors.name` contiene sia il messaggio sul nome obbligatorio sia quello sulla lunghezza. L’ordine dei messaggi può variare. Consulta la [guida agli errori](docs/gestione-errori.md) per gli esempi completi.
 
-I parametri mancanti, non numerici o fuori limite restituiscono 400 in `application/problem+json`. Spring e Swagger usano entrambi [ValidationProblemDetail](backend/src/main/java/it/aria/meteo/dto/ValidationProblemDetail.java) per le risposte 400. La classe estende `ProblemDetail` e aggiunge `errors` come mappa di array di stringhe. Aria omette il campo opzionale `type`, che ha valore implicito `about:blank`. Gli errori 502 e 503 usano `ProblemDetail` con tipo `application/problem+json`. La [configurazione OpenAPI](backend/src/main/java/it/aria/meteo/config/OpenApiConfig.java) esclude la mappa interna `properties` da entrambi gli schemi di errore. In Swagger UI espandi **Responses** per vedere gli esempi JSON di 400, 502 e 503 di ciascuna operazione. Il test `OpenApiTest` controlla la specifica generata senza contattare il servizio meteo.
+I parametri mancanti, non numerici o fuori limite restituiscono 400 in `application/problem+json`. Spring e Swagger usano entrambi [ValidationProblemDetail](backend/src/main/java/it/aria/meteo/dto/ValidationProblemDetail.java) per le risposte 400. La classe estende `ProblemDetail` e aggiunge `errors` come mappa di array di stringhe. Aria omette il campo opzionale `type`, che ha valore implicito `about:blank`. Gli errori 429, 502 e 503 usano `ProblemDetail` con tipo `application/problem+json`. La [configurazione OpenAPI](backend/src/main/java/it/aria/meteo/config/OpenApiConfig.java) esclude la mappa interna `properties` da entrambi gli schemi di errore. In Swagger UI espandi **Responses** per vedere le risposte documentate di ciascuna operazione. Il test `OpenApiTest` controlla la specifica generata senza contattare il servizio meteo.
 
 ### Esempi e verifica
 
@@ -162,9 +162,13 @@ L’annotazione `@RestControllerAdvice` rende i gestori disponibili a entrambi g
 | Caso | Eccezione | Metodo di `ProviderErrors` | Risposta |
 | --- | --- | --- | --- |
 | Timeout o connessione rifiutata | `ResourceAccessException` | `unreachable()` | 503 Service Unavailable |
-| Errore HTTP del provider, corpo assente o illeggibile, oppure previsioni prive di `current`, `hourly` o `daily` | Altre `RestClientException` | `invalidResponse()` | 502 Bad Gateway |
+| Open-Meteo risponde 429 | `RestClientResponseException` con status 429 | `providerHttpError()` | 429 Too Many Requests |
+| Open-Meteo risponde con un altro 4xx/5xx | `RestClientResponseException` | `providerHttpError()` | 502 Bad Gateway |
+| Corpo assente o illeggibile, oppure previsioni prive di `current`, `hourly` o `daily` | `RestClientException` senza status HTTP | `invalidResponse()` | 502 Bad Gateway |
 
-Per gli errori 502 e 503, `/api/cities` e `/api/forecast` restituiscono lo stesso `detail` a parità di stato HTTP. Il messaggio originale dell’eccezione resta nei log del backend.
+Per gli errori 429, 502 e 503, `/api/cities` e `/api/forecast` restituiscono lo stesso `detail` a parità di stato HTTP. Il messaggio originale dell’eccezione resta nei log del backend con l’intero stack trace.
+
+**Perché un 429 del provider arriva al client?** `RestClientResponseException` è una sottoclasse di `RestClientException`: Spring sceglie l’handler più specifico tra quelli di `ProviderErrors`. Il 429 di Open-Meteo è il limite di richieste del provider meteo, non un limite interno di Aria; il client deve riprovare più tardi.
 
 Per la ricerca città, un corpo JSON valido senza `results` indica che non ci sono corrispondenze. Aria restituisce **200** con `[]`. Se manca l’intero corpo della risposta del provider, restituisce **502**.
 
@@ -174,7 +178,7 @@ Una GET a un endpoint inesistente sotto `/api` restituisce **404** in `applicati
 
 ### Esempi di risposta
 
-Entrambi i metodi usano `ProblemDetail.forStatusAndDetail(...)` per impostare il codice HTTP e il messaggio. Spring serializza l’errore come `application/problem+json`. Il campo `detail` spiega il problema e `instance` identifica il percorso richiesto.
+I metodi di `ProviderErrors` usano `ProblemDetail.forStatusAndDetail(...)` per impostare il codice HTTP e il messaggio. Spring serializza l’errore come `application/problem+json`. Il campo `detail` spiega il problema e `instance` identifica il percorso richiesto.
 
 **503 — Timeout durante la richiesta delle previsioni**
 
@@ -184,6 +188,17 @@ Entrambi i metodi usano `ProblemDetail.forStatusAndDetail(...)` per impostare il
   "status": 503,
   "detail": "Servizio esterno irraggiungibile",
   "instance": "/api/forecast"
+}
+```
+
+**429 — Limite di richieste del provider durante la ricerca di una città**
+
+```json
+{
+  "title": "Too Many Requests",
+  "status": 429,
+  "detail": "Troppe richieste al servizio meteo, riprova più tardi",
+  "instance": "/api/cities"
 }
 ```
 
@@ -198,7 +213,7 @@ Entrambi i metodi usano `ProblemDetail.forStatusAndDetail(...)` per impostare il
 }
 ```
 
-Per riprodurre i due casi senza contattare Open-Meteo, esegui `mvn -Dtest=WeatherControllerTest test` da `backend/`. Mockito simula le eccezioni del servizio e MockMvc verifica il codice HTTP e i campi `status` e `detail` del JSON.
+Per riprodurre i casi senza contattare Open-Meteo, esegui `mvn -Dtest=WeatherControllerTest test` da `backend/`. Mockito simula le eccezioni del servizio e MockMvc verifica il codice HTTP e i campi `status` e `detail` del JSON.
 
 ## Test e verifiche
 
