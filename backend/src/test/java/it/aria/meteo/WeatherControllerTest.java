@@ -12,6 +12,7 @@ import it.aria.meteo.dto.City;
 import it.aria.meteo.exception.ProviderErrors;
 import it.aria.meteo.exception.ValidationErrors;
 import it.aria.meteo.service.WeatherService;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,8 +20,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 
@@ -215,5 +219,36 @@ class WeatherControllerTest {
             .andExpect(jsonPath("$.detail").value("Risposta del servizio esterno non valida"));
 
         assertThat(output.getAll()).contains(reason);
+    }
+
+    @Test
+    void returnsTooManyRequestsWhenProviderReturns429() throws Exception {
+        // Simuliamo che Open-Meteo abbia risposto con uno status HTTP 429.
+        HttpClientErrorException errore429 = HttpClientErrorException.create(
+            HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests",
+            null, new byte[0], StandardCharsets.UTF_8);
+        when(service.search("Roma")).thenThrow(errore429);
+
+        mvc.perform(get("/api/cities?name=Roma"))
+            .andExpect(status().isTooManyRequests())
+            .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+            .andExpect(jsonPath("$.status").value(429))
+            .andExpect(jsonPath("$.detail").value(
+                "Troppe richieste al servizio meteo, riprova più tardi"));
+    }
+
+    @Test
+    void returnsBadGatewayWhenProviderReturnsOtherHttpError() throws Exception {
+        // Un errore HTTP del provider diverso da 429 resta un 502 per il client.
+        HttpServerErrorException errore500 = HttpServerErrorException.create(
+            HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error",
+            null, new byte[0], StandardCharsets.UTF_8);
+        when(service.forecast(0, 0)).thenThrow(errore500);
+
+        mvc.perform(get("/api/forecast?latitude=0&longitude=0"))
+            .andExpect(status().isBadGateway())
+            .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+            .andExpect(jsonPath("$.status").value(502))
+            .andExpect(jsonPath("$.detail").value("Risposta del servizio esterno non valida"));
     }
 }

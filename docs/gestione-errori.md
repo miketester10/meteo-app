@@ -92,7 +92,8 @@ flowchart TD
     G -->|Sì| I["WeatherService.forecast()"]
     I -->|Successo| J["200 · dati meteo"]
     I -->|Errore di rete| K["ProviderErrors · 503 JSON"]
-    I -->|Altra RestClientException| L["ProviderErrors · 502 JSON"]
+    I -->|HTTP 429 del provider| M["ProviderErrors · 429 JSON"]
+    I -->|Altro errore HTTP o RestClientException| L["ProviderErrors · 502 JSON"]
 ```
 
 ### Fase 1 · Presenza dei parametri
@@ -239,7 +240,11 @@ Questo corpo viene dalla gestione standard di Spring Boot. Se preferisci HTML, r
 | Eccezione | Stato | `detail` per entrambi gli endpoint |
 |---|---|---|
 | `ResourceAccessException` | 503 Service Unavailable | Servizio esterno irraggiungibile |
+| `RestClientResponseException` con status 429 | 429 Too Many Requests | Troppe richieste al servizio meteo, riprova più tardi |
+| `RestClientResponseException` con altro status | 502 Bad Gateway | Risposta del servizio esterno non valida |
 | Altra `RestClientException` gestita | 502 Bad Gateway | Risposta del servizio esterno non valida |
+
+`RestClientResponseException` è una sottoclasse di `RestClientException`: Spring sceglie l'handler più specifico tra quelli di `ProviderErrors`. Il 429 di Open-Meteo è il limite di richieste del provider meteo, non un limite interno di Aria.
 
 [WeatherService](../backend/src/main/java/it/aria/meteo/service/WeatherService.java) distingue i casi in cui il provider risponde senza dati.
 
@@ -257,7 +262,7 @@ Questi handler producono JSON anche con `Accept: text/html`. Un'eccezione intern
 return new ValidationProblemDetail(errors);
 ```
 
-Il getter generato da Lombok permette a Jackson di serializzare `errors` al primo livello del JSON. Swagger usa la stessa classe nelle annotazioni `@ApiResponse` delle due operazioni. I gestori di 404, 502 e 503 continuano a restituire `ProblemDetail` perché non hanno errori per campo.
+Il getter generato da Lombok permette a Jackson di serializzare `errors` al primo livello del JSON. Swagger usa la stessa classe nelle annotazioni `@ApiResponse` delle due operazioni. I gestori di 404, 429, 502 e 503 continuano a restituire `ProblemDetail` perché non hanno errori per campo.
 
 ### Perché Swagger nasconde `properties`
 
@@ -339,7 +344,7 @@ mvn test
 
 - [ErrorPageTest](../backend/src/test/java/it/aria/meteo/ErrorPageTest.java) avvia un server su porta casuale e controlla le pagine HTML per 400, 404 e 500. Le rotte `/test-richiesta` e `/test-guasto` esistono solo nei test.
 - [MissingApiEndpointTest](../backend/src/test/java/it/aria/meteo/MissingApiEndpointTest.java) verifica il 404 API con tre valori di `Accept`.
-- [WeatherControllerTest](../backend/src/test/java/it/aria/meteo/WeatherControllerTest.java) verifica i messaggi di validazione e simula gli errori 502 e 503 del provider. Non occorre interrompere il servizio sul server.
+- [WeatherControllerTest](../backend/src/test/java/it/aria/meteo/WeatherControllerTest.java) verifica i messaggi di validazione e simula gli errori 429, 502 e 503 del provider. Non occorre interrompere il servizio sul server.
 
 [WeatherServiceTest](../backend/src/test/java/it/aria/meteo/service/WeatherServiceTest.java) simula le risposte del provider, incluse quelle assenti o incomplete. [Utf8ResponseTest](../backend/src/test/java/it/aria/meteo/Utf8ResponseTest.java) controlla la codifica e [OpenApiTest](../backend/src/test/java/it/aria/meteo/OpenApiTest.java) verifica la documentazione generata.
 
