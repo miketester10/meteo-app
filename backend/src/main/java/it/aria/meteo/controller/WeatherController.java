@@ -165,7 +165,7 @@ public class WeatherController {
     )
     @ApiResponse(
         responseCode = "502",
-        description = "Errore HTTP del provider diverso da 429 o risposta assente, illeggibile o incompleta. Anche sezioni current, hourly o daily vuote o serie non allineate producono 502.",
+        description = "Errore HTTP del provider diverso da 429 o risposta assente, illeggibile o incompleta. Anche sezioni current, hourly o daily vuote o serie essenziali assenti producono 502.",
         content = @Content(
             mediaType = "application/problem+json",
             schema = @Schema(implementation = ProblemDetail.class),
