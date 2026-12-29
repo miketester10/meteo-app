@@ -129,7 +129,7 @@ for (var error : ex.getBindingResult().getFieldErrors()) {
 
 Questo ciclo gestisce gli errori della prima fase. Per la seconda, `ValidationErrors.invalidCoordinate()` usa la mappa già raccolta nell’eccezione. In entrambi i casi ogni chiave identifica un campo e ogni valore è un array di messaggi.
 
-In [CitySearchRequest](../backend/src/main/java/it/aria/meteo/dto/CitySearchRequest.java) un nome vuoto viola sia `@NotBlank` sia `@Size`. Alla prima violazione `computeIfAbsent` crea una lista per `name`. Alla seconda recupera la stessa lista. Ogni `add` conserva un messaggio, senza sovrascrivere il precedente. L'ordine delle violazioni può cambiare.
+In [CitySearchRequest](../backend/src/main/java/it/aria/meteo/dto/CitySearchRequest.java) un nome vuoto viola sia `@NotBlank` sia `@Size`. Alla prima violazione `computeIfAbsent` crea una lista per `name`. Alla seconda recupera la stessa lista. Ogni `add` conserva un messaggio, senza sovrascrivere il precedente. Per lo stesso campo gli errori di presenza (`@NotBlank`/`@NotNull`) compaiono sempre per primi.
 
 **Migrazione dei client** — Ogni valore di `errors` passa da stringa ad array di stringhe, anche con una sola violazione. In TypeScript usa `Record<string, string[]>`. Per mostrare tutti i messaggi di un campo puoi usare `errors.name?.join(" · ")`. I campi validi sono assenti dalla mappa.
 
