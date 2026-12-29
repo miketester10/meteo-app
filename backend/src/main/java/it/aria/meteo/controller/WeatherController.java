@@ -71,7 +71,18 @@ public class WeatherController {
         description = "Limite di richieste del provider meteo raggiunto, riprovare più tardi.",
         content = @Content(
             mediaType = "application/problem+json",
-            schema = @Schema(implementation = ProblemDetail.class)
+            schema = @Schema(implementation = ProblemDetail.class),
+            examples = @ExampleObject(
+                name = "Troppe richieste al servizio meteo",
+                value = """
+                        {
+                          "title": "Too Many Requests",
+                          "status": 429,
+                          "detail": "Troppe richieste al servizio meteo, riprova più tardi",
+                          "instance": "/api/cities"
+                        }
+                        """
+            )
         )
     )
     @ApiResponse(
@@ -160,7 +171,18 @@ public class WeatherController {
         description = "Limite di richieste del provider meteo raggiunto, riprovare più tardi.",
         content = @Content(
             mediaType = "application/problem+json",
-            schema = @Schema(implementation = ProblemDetail.class)
+            schema = @Schema(implementation = ProblemDetail.class),
+            examples = @ExampleObject(
+                name = "Troppe richieste al servizio meteo",
+                value = """
+                        {
+                          "title": "Too Many Requests",
+                          "status": 429,
+                          "detail": "Troppe richieste al servizio meteo, riprova più tardi",
+                          "instance": "/api/forecast"
+                        }
+                        """
+            )
         )
     )
     @ApiResponse(
