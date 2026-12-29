@@ -156,14 +156,14 @@ class WeatherControllerTest {
     }
 
     @Test
-    void reportsAllCityNameViolationsWithoutAssumingTheirOrder() throws Exception {
+    void reportsAllCityNameViolationsInStableOrder() throws Exception {
         String required = "Il nome della città è obbligatorio";
         String length = "Il nome deve contenere da 2 a 80 caratteri";
 
         mvc.perform(get("/api/cities?name=").accept("text/html"))
             .andExpect(status().isBadRequest())
             .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
-            .andExpect(jsonPath("$.errors.name").value(containsInAnyOrder(required, length)));
+            .andExpect(jsonPath("$.errors.name").value(contains(required, length)));
         mvc.perform(get("/api/cities"))
             .andExpect(jsonPath("$.errors.name").value(contains(required)));
         mvc.perform(get("/api/cities?name=x"))

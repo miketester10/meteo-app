@@ -3,6 +3,7 @@ package it.aria.meteo.exception;
 import it.aria.meteo.controller.WeatherController;
 import it.aria.meteo.dto.ValidationProblemDetail;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,7 +19,19 @@ public class ValidationErrors {
         // LinkedHashMap mantiene l'ordine di inserimento dei campi: il JSON
         // di errore resta stabile tra richieste e ambienti diversi.
         Map<String, List<String>> errors = new LinkedHashMap<>();
-        for (var error : ex.getBindingResult().getFieldErrors()) {
+
+        // Bean Validation non garantisce l'ordine delle violazioni dello stesso campo:
+        // senza ordinamento, i messaggi di name="" possono invertirsi tra una richiesta e l'altra.
+        // Mettiamo prima gli errori di presenza (NotBlank/NotNull), poi gli altri vincoli.
+        var fieldErrors = new ArrayList<>(ex.getBindingResult().getFieldErrors());
+        fieldErrors.sort(Comparator.comparingInt(error -> {
+            if ("NotBlank".equals(error.getCode()) || "NotNull".equals(error.getCode())) {
+                return 0;
+            }
+            return 1;
+        }));
+
+        for (var error : fieldErrors) {
             // Gli errori di conversione possono contenere il valore inviato e dettagli Java.
             String message = error.isBindingFailure()
                 ? "Inserisci una coordinata numerica valida"
